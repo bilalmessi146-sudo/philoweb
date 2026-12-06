@@ -71,6 +71,16 @@ export class Database {
     this.raw.exec(sql);
   }
 
+  /**
+   * Run every statement in a .sql schema file (CREATE TABLE/INDEX IF NOT
+   * EXISTS, comments included). DatabaseSync.exec() accepts multiple
+   * statements at once, so no manual splitting is needed.
+   */
+  async initializeFromSchema(schemaPath: string): Promise<void> {
+    const schema = readFileSync(schemaPath, 'utf-8');
+    this.raw.exec(schema);
+  }
+
   async run(sql: string, ...params: unknown[]): Promise<{ changes: number; lastID: number }> {
     const result = this.raw.prepare(sql).run(...normalizeParams(params));
     return {

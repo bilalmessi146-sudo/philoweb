@@ -1,11 +1,16 @@
 {
-  "name": "philoweb",
+  "name": "philo-corrector",
   "version": "1.0.0",
   "description": "AI-powered philosophy essay correction platform for Moroccan 2BAC students",
   "private": true,
   "workspaces": [
     "packages/*"
   ],
+  "dependencies": {
+    "@libsql/client": "^0.15.15",
+    "hono": "^4.6.0",
+    "zod": "^3.22.4"
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm run dev --workspace=packages/backend",

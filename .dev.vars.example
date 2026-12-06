@@ -1,0 +1,11 @@
+# Copy this file to .dev.vars for LOCAL development only:
+#   cp .dev.vars.example .dev.vars
+# .dev.vars is git-ignored — never commit real values.
+# In production, set these as Environment variables in the Cloudflare dashboard.
+
+TURSO_DATABASE_URL=libsql://your-database.your-org.turso.io
+TURSO_AUTH_TOKEN=replace-with-your-turso-token
+JWT_SECRET=replace-with-a-long-random-secret
+GEMINI_API_KEY=replace-with-your-gemini-api-key
+# GEMINI_MODEL=
+# GEMINI_FALLBACK_MODELS=

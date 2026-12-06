@@ -1,0 +1,21 @@
+# Bilal Philo — Cloudflare Worker (Workers Builds, connected to GitHub).
+#
+# The dashboard runs:
+#   Build command:   npm run build:frontend
+#   Deploy command:  npx wrangler deploy
+# This file is the source of truth for the deployment: the Worker code is
+# cloudflare/src/worker.ts and the React frontend is served from
+# packages/frontend/dist as Workers Static Assets (SPA fallback included).
+#
+# Environment variables (TURSO_*, JWT_SECRET, GEMINI_API_KEY) are set in the
+# dashboard under Workers & Pages -> philoweb -> Settings -> Variables and
+# Secrets. NEVER put secrets in this file.
+
+name = "philoweb"
+main = "cloudflare/src/worker.ts"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "packages/frontend/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
