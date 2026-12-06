@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+packages/*/dist
+packages/backend/data
+packages/backend/uploads
+packages/backend/tesseract-cache
+packages/frontend/.vite
+uploads
+data
+backups
+.env
+.env.*
+!.env.production.example
+.git
+.gitignore
+*.log
+.DS_Store

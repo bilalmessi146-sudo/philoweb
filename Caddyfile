@@ -1,0 +1,13 @@
+# Caddy gets a free, auto-renewed HTTPS certificate for {$DOMAIN}.
+# DOMAIN is read from the .env file next to docker-compose.yml.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:4000
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
