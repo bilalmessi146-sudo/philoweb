@@ -447,6 +447,15 @@ strong {
   font-size: 1.375rem;
 }
 
+.brand-lockup--xl .brand-wordmark {
+  font-size: 2.125rem;
+}
+
+.brand-lockup--xl .brand-tagline {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+}
+
 .brand-wordmark-accent {
   color: transparent;
   background-image: linear-gradient(98deg, #a16207 0%, #d9ab52 50%, #a16207 100%);
@@ -490,6 +499,65 @@ strong {
 
 [data-theme='dark'] .brand-wordmark-accent {
   background-image: linear-gradient(98deg, #f6c453 0%, #ffe9a8 50%, #f6c453 100%);
+}
+
+/* Brand presentation helpers (login hero + sidebar) */
+.brand-halo {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.brand-halo::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(246 196 83 / 0.4) 0%, transparent 68%);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+.brand-ring {
+  position: relative;
+  display: inline-flex;
+  padding: 5px;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #f6c453 0%, #c79a3e 45%, #f6c453 100%);
+  box-shadow: 0 10px 34px rgb(199 154 62 / 0.32);
+}
+
+.brand-ring > svg {
+  display: block;
+  border-radius: 17px;
+}
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.34), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+.btn-shine:hover::after {
+  left: 118%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-shine::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

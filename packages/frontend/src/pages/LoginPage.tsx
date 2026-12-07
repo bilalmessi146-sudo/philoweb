@@ -64,9 +64,13 @@ export function LoginPage() {
         {/* Brand panel */}
         <div className="hero-panel order-2 lg:order-1 p-8 sm:p-10 flex flex-col justify-between min-h-[320px]">
           <div>
-            <div className="flex items-center gap-3">
-              <LogoMark size={44} variant="inverse" />
-              <LogoWordmark tone="inverse" size="lg" />
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="brand-halo">
+                <span className="brand-ring">
+                  <LogoMark size={72} variant="inverse" />
+                </span>
+              </span>
+              <LogoWordmark tone="inverse" size="xl" />
             </div>
 
             <h1 className="mt-8 text-2xl sm:text-3xl font-extrabold leading-snug text-balance">
@@ -78,6 +82,17 @@ export function LoginPage() {
               منصة مغربية لتصحيح المقالات الفلسفية للجذع المشترك والأولى والثانية باكالوريا،
               تقرأ إجابتك من صورة أو نص وتشرح لك كيف تتحسن.
             </p>
+
+            <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
+              {['تصحيح فوري', 'منهجية مغربية', 'مجاني'].map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
           </div>
 
           <ul className="mt-8 space-y-3">
@@ -102,6 +117,13 @@ export function LoginPage() {
 
         {/* Form panel */}
         <div className="order-1 lg:order-2 p-8 sm:p-10 flex flex-col justify-center bg-card">
+          <div className="mb-6 flex items-center justify-center gap-3 lg:hidden">
+            <span className="brand-ring">
+              <LogoMark size={46} />
+            </span>
+            <LogoWordmark size="md" />
+          </div>
+
           <div className="mb-7">
             <span className="eyebrow">
               <Sparkles className="w-3.5 h-3.5" />
@@ -173,7 +195,7 @@ export function LoginPage() {
               required
             />
 
-            <Button type="submit" fullWidth size="lg" className="w-full">
+            <Button type="submit" fullWidth size="lg" className="w-full btn-shine">
               دخول إلى الموقع
               <ArrowLeft className="w-4 h-4" />
             </Button>
@@ -188,6 +210,11 @@ export function LoginPage() {
             <span>المنهجية المغربية</span>
             <span className="badge badge-primary">مجاني للتجربة</span>
           </div>
+
+          <p className="mt-6 text-center text-[11px] font-medium text-text-muted">
+            Developed by Bilal —{' '}
+            <span className="font-bold tracking-[0.12em] text-text-secondary">BILAL BOUDABIA</span>
+          </p>
         </div>
       </div>
     </div>

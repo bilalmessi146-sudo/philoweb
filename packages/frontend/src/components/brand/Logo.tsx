@@ -91,7 +91,7 @@ export function LogoWordmark({
 }: {
   className?: string;
   tone?: 'default' | 'inverse';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
   return (
     <span className={['brand-lockup', `brand-lockup--${tone}`, `brand-lockup--${size}`, className].join(' ')}>

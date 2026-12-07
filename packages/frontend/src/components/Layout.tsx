@@ -114,11 +114,16 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
         aria-label="القائمة الجانبية"
       >
         {/* Brand */}
-        <div className="flex items-center justify-between h-[76px] px-5 border-b border-border">
+        <div className="relative flex items-center justify-between h-[76px] px-5 border-b border-border">
           <Link to="/dashboard" className="flex items-center gap-3 group">
-            <LogoMark size={40} className="flex-shrink-0 transition-transform duration-300 group-hover:scale-105" />
-            <LogoWordmark size="sm" />
+            <LogoMark size={48} className="flex-shrink-0 transition-transform duration-300 group-hover:scale-105" />
+            <LogoWordmark size="md" />
           </Link>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-5 bottom-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(199,154,62,0.55), transparent)' }}
+          />
           <button
             className="lg:hidden p-2 rounded-lg hover:bg-tertiary text-text-secondary"
             onClick={() => setSidebarOpen(false)}
@@ -283,7 +288,11 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
         </main>
 
         <footer className="no-print border-t border-border/70 px-6 py-4 text-center text-xs text-text-muted">
-          Bilal Philo · تصحيح فلسفي وفق المنهجية المغربية
+          <p>Bilal Philo · تصحيح فلسفي وفق المنهجية المغربية</p>
+          <p className="mt-1.5 font-medium">
+            Developed by Bilal —{' '}
+            <span className="font-bold tracking-[0.12em] text-text-secondary">BILAL BOUDABIA</span>
+          </p>
         </footer>
       </div>
     </div>
