@@ -13,19 +13,13 @@ import {
 import { clsx } from 'clsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
-import { LevelTabs } from '../components/LevelTabs';
+import { ProfileLevelBar } from '../components/ProfileLevelBar';
 import { curriculumStats, getCurriculum } from '../data/curriculum';
 import { storedLevel } from '../constants/curriculum';
-import type { GradeLevel } from '../types';
-
-function initialLevelFromUrl(value: string | null): GradeLevel {
-  if (value === 'TC' || value === '1BAC' || value === '2BAC') return value;
-  return storedLevel();
-}
 
 export function CurriculumPage() {
   const [searchParams] = useSearchParams();
-  const [level, setLevel] = useState<GradeLevel>(() => initialLevelFromUrl(searchParams.get('level')));
+  const level = storedLevel();
   const [query, setQuery] = useState('');
   const [openLesson, setOpenLesson] = useState<string | null>(() => searchParams.get('lesson'));
 
@@ -57,11 +51,6 @@ export function CurriculumPage() {
       .filter((module) => module.lessons.length > 0);
   }, [curriculum, needle]);
 
-  const changeLevel = (next: GradeLevel) => {
-    setLevel(next);
-    setOpenLesson(null);
-  };
-
   return (
     <div className="main-content max-w-6xl" dir="rtl">
       <header className="mb-8">
@@ -71,13 +60,13 @@ export function CurriculumPage() {
         </span>
         <h1 className="mt-4 text-3xl font-extrabold">الدروس والمجزوءات</h1>
         <p className="mt-2 max-w-2xl text-text-muted">
-          كل مستوى له مجزوءاته ودروسه الخاصة. افتح الدرس لتقرأ تعريفه وإشكاله، ثم أفكار الفلاسفة
+          مجزوءات مستواك ودروسه الخاصة فقط. افتح الدرس لتقرأ تعريفه وإشكاله، ثم أفكار الفلاسفة
           مع ما يدعم كل فكرة وما يعارضها.
         </p>
       </header>
 
       <div className="mb-6 flex flex-col gap-4">
-        <LevelTabs value={level} onChange={changeLevel} />
+        <ProfileLevelBar />
         <div className="rounded-xl border border-primary/15 bg-primary/5 p-4">
           <p className="text-sm font-bold text-primary">{curriculum.label}</p>
           <p className="mt-1 text-sm leading-relaxed text-text-secondary">{curriculum.description}</p>
@@ -114,7 +103,7 @@ export function CurriculumPage() {
             <Search className="mx-auto mb-3 h-10 w-10 text-text-muted" />
             <h3 className="text-lg font-semibold">لا توجد نتائج في هذا المستوى</h3>
             <p className="mt-1 text-sm text-text-muted">
-              جرّب كلمة أخرى، أو بدّل المستوى لرؤية دروس مستوى آخر.
+              جرّب كلمة أخرى، أو تصفح مجزوءات أخرى من مستواك.
             </p>
           </CardContent>
         </Card>

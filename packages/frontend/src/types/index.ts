@@ -4,7 +4,7 @@ export interface User {
   email: string;
   fullName: string;
   academicStream: AcademicStream;
-  gradeLevel: string;
+  gradeLevel: GradeLevel;
   createdAt: string;
   preferences?: UserPreferences;
 }
@@ -206,6 +206,7 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   academicStream: AcademicStream;
+  gradeLevel?: GradeLevel;
 }
 
 export interface LoginRequest {
@@ -233,6 +234,7 @@ export interface CreateAssignmentRequest {
 export interface UpdateProfileRequest {
   fullName?: string;
   academicStream?: AcademicStream;
+  gradeLevel?: GradeLevel;
   preferences?: Partial<UserPreferences>;
 }
 

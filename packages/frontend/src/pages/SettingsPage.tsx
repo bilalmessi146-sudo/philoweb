@@ -17,13 +17,11 @@ import { Check, GraduationCap, Palette, User } from 'lucide-react';
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme();
-  const [name, setName] = useState(() => {
-    const savedName = localStorage.getItem('philo-guest-name')?.trim();
-    return savedName || 'بلال';
-  });
+  const [name, setName] = useState(() => localStorage.getItem('philo-guest-name')?.trim() || '');
   const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
   const [stream, setStream] = useState<AcademicStream>(() => storedStream(storedLevel()));
   const [saved, setSaved] = useState(false);
+  const [nameError, setNameError] = useState('');
 
   const streamOptions = useMemo(() => STREAMS_BY_LEVEL[level], [level]);
 
@@ -35,7 +33,12 @@ export function SettingsPage() {
 
   const save = () => {
     const cleanName = name.trim();
-    if (cleanName) localStorage.setItem('philo-guest-name', cleanName);
+    if (cleanName.length < 2) {
+      setNameError('أدخل اسماً من حرفين على الأقل');
+      return;
+    }
+    setNameError('');
+    localStorage.setItem('philo-guest-name', cleanName);
     saveProfile(level, stream);
     setSaved(true);
     window.setTimeout(() => window.location.reload(), 500);
@@ -54,7 +57,13 @@ export function SettingsPage() {
             <CardTitle className="flex items-center gap-2"><User className="w-5 h-5 text-primary" /> الملف الشخصي</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Input label="الاسم المعروض" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} />
+            <Input
+              label="الاسم المعروض"
+              value={name}
+              onChange={(e) => { setName(e.target.value); setNameError(''); setSaved(false); }}
+              error={nameError}
+              placeholder="مثال: بلال فيلو"
+            />
           </CardContent>
         </Card>
 
@@ -62,21 +71,40 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><GraduationCap className="w-5 h-5 text-primary" /> المستوى الدراسي</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Select
-              label="المستوى"
-              value={level}
-              onChange={(e) => changeLevel(e.target.value as GradeLevel)}
-              options={GRADE_LEVELS.map((item) => ({ value: item.value, label: item.label }))}
-            />
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="اختيار المستوى الدراسي">
+              {GRADE_LEVELS.map((item) => {
+                const active = level === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => changeLevel(item.value)}
+                    aria-pressed={active}
+                    className={[
+                      'rounded-xl border px-2 py-3 text-center transition-colors',
+                      active
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-text-secondary hover:border-primary/40',
+                    ].join(' ')}
+                  >
+                    <span className="block text-sm font-bold">{item.label}</span>
+                    <span className="mt-0.5 block text-[11px] opacity-75">{item.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <Select
               label="الشعبة"
               value={stream}
               onChange={(e) => { setStream(e.target.value as AcademicStream); setSaved(false); }}
               options={streamOptions}
             />
-            <div className="sm:col-span-2 rounded-lg bg-primary/5 border border-primary/15 p-3 text-sm text-text-secondary">
-              سيُعتمد هذا المستوى افتراضياً في التصحيح القادم: <strong>{levelLabel(level)}</strong> · <strong>{streamLabel(stream)}</strong>
+
+            <div className="rounded-lg bg-primary/5 border border-primary/15 p-3 text-sm text-text-secondary">
+              سيعتمد الموقع مستوى <strong>{levelLabel(level)}</strong> وشعبة <strong>{streamLabel(stream)}</strong> في
+              الدروس والمجزوءات وقاعدة المعرفة والمنهجية وكل تصحيح جديد. لن تظهر لك مواد مستوى آخر.
             </div>
           </CardContent>
         </Card>

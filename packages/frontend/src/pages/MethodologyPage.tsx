@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Lightbulb, Scale, PenTool, CheckCircle, ListChecks, AlertTriangle, ArrowLeft } from 'lucide-react';
-import { LevelTabs } from '../components/LevelTabs';
+import { ProfileLevelBar } from '../components/ProfileLevelBar';
 import { getCurriculum } from '../data/curriculum';
 import { storedLevel } from '../constants/curriculum';
-import type { GradeLevel } from '../types';
 
 const STEP_ICONS = [Lightbulb, Scale, PenTool, CheckCircle];
 
@@ -25,7 +23,7 @@ const MISTAKES = [
 ];
 
 export function MethodologyPage() {
-  const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
+  const level = storedLevel();
   const curriculum = getCurriculum(level);
   const methodology = curriculum.methodology;
   const steps = methodology.steps.map((step, index) => ({
@@ -45,8 +43,8 @@ export function MethodologyPage() {
           خطوات الكتابة الفلسفية وفق منهجية {curriculum.label} في المغرب، من فهم السؤال إلى الخاتمة،
           مع شبكة التنقيط الرسمية.
         </p>
-        <div className="mt-4">
-          <LevelTabs value={level} onChange={setLevel} />
+        <div className="mt-4 max-w-3xl">
+          <ProfileLevelBar />
         </div>
         <p className="mt-4 max-w-3xl rounded-xl border border-primary/15 bg-primary/5 p-4 text-sm leading-relaxed text-text-secondary">
           {methodology.intro}

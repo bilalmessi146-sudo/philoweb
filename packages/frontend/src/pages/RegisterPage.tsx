@@ -8,17 +8,8 @@ import { LogoMark, LogoWordmark } from '../components/brand/Logo';
 import { Select } from '../components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/Card';
 import { Eye, EyeOff, Mail, Lock, User, Shield } from 'lucide-react';
-import type { AcademicStream } from '../types';
-
-const ACADEMIC_STREAMS = [
-  { value: 'SMA', label: 'علوم رياضية (SMA)' },
-  { value: 'SMB', label: 'علوم فيزيائية (SMB)' },
-  { value: 'PC', label: 'علوم وتكنولوجيات ميكانيكية (PC)' },
-  { value: 'SVT', label: 'علوم الحياة والأرض (SVT)' },
-  { value: 'Economics', label: 'علوم اقتصادية وتدبير' },
-  { value: 'Humanities', label: 'آداب وعلوم إنسانية' },
-  { value: 'Other', label: 'أخرى' },
-];
+import type { AcademicStream, GradeLevel } from '../types';
+import { GRADE_LEVELS, STREAMS_BY_LEVEL, saveProfile } from '../constants/curriculum';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -32,12 +23,14 @@ export function RegisterPage() {
     email: string;
     password: string;
     confirmPassword: string;
+    gradeLevel: GradeLevel | '';
     academicStream: AcademicStream | '';
   }>({
     fullName: '',
     email: '',
     password: '',
     confirmPassword: '',
+    gradeLevel: '',
     academicStream: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -52,6 +45,7 @@ export function RegisterPage() {
     else if (formData.password.length < 8) newErrors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     if (!formData.confirmPassword) newErrors.confirmPassword = 'تأكيد كلمة المرور مطلوب';
     else if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'كلمتا المرور غير متطابقتين';
+    if (!formData.gradeLevel) newErrors.gradeLevel = 'يجب اختيار المستوى الدراسي';
     if (!formData.academicStream) newErrors.academicStream = 'يجب اختيار الشعبة الدراسية';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -68,7 +62,9 @@ export function RegisterPage() {
         password: formData.password,
         fullName: formData.fullName.trim(),
         academicStream: formData.academicStream as AcademicStream,
+        gradeLevel: formData.gradeLevel as GradeLevel,
       });
+      saveProfile(formData.gradeLevel as GradeLevel, formData.academicStream as AcademicStream);
       success('مرحباً بك!', 'تم إنشاء حسابك بنجاح');
       navigate('/dashboard');
     } catch (err: unknown) {
@@ -80,6 +76,16 @@ export function RegisterPage() {
   };
 
   const handleChange = (field: string, value: string) => {
+    if (field === 'gradeLevel') {
+      const level = value as GradeLevel;
+      setFormData((prev) => ({
+        ...prev,
+        gradeLevel: level,
+        academicStream: STREAMS_BY_LEVEL[level][0].value,
+      }));
+      setErrors((prev) => ({ ...prev, gradeLevel: '', academicStream: '' }));
+      return;
+    }
     setFormData(prev => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
   };
@@ -129,13 +135,24 @@ export function RegisterPage() {
                 required
               />
               <Select
+                label="المستوى الدراسي"
+                name="gradeLevel"
+                value={formData.gradeLevel}
+                onChange={(e) => handleChange('gradeLevel', e.target.value)}
+                error={errors.gradeLevel}
+                options={GRADE_LEVELS.map((item) => ({ value: item.value, label: item.label }))}
+                placeholder="اختر مستواك"
+                required
+              />
+              <Select
                 label="الشعبة الدراسية"
                 name="academicStream"
                 value={formData.academicStream}
                 onChange={(e) => handleChange('academicStream', e.target.value)}
                 error={errors.academicStream}
-                options={ACADEMIC_STREAMS}
-                placeholder="اختر شعبتك"
+                options={formData.gradeLevel ? STREAMS_BY_LEVEL[formData.gradeLevel as GradeLevel] : []}
+                placeholder={formData.gradeLevel ? 'اختر شعبتك' : 'اختر المستوى أولاً'}
+                disabled={!formData.gradeLevel}
                 required
               />
               <Input

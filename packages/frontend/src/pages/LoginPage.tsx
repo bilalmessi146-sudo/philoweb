@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
+import { Input, Select } from '../components/ui/Input';
 import { LogoMark, LogoWordmark } from '../components/brand/Logo';
 import { GraduationCap, Sparkles, ShieldCheck, ScanText, User, ArrowLeft } from 'lucide-react';
+import { clsx } from 'clsx';
+import {
+  GRADE_LEVELS,
+  STREAMS_BY_LEVEL,
+  saveProfile,
+} from '../constants/curriculum';
+import type { AcademicStream, GradeLevel } from '../types';
 
 const HIGHLIGHTS = [
   { icon: ScanText, title: 'اقرأ مقالك من صورة', text: 'صوّر ورقتك بخط اليد وسيستخرج النظام النص ثم يصححه.' },
@@ -12,18 +19,42 @@ const HIGHLIGHTS = [
 
 export function LoginPage() {
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [level, setLevel] = useState<GradeLevel | ''>('');
+  const [stream, setStream] = useState<AcademicStream | ''>('');
+  const [nameError, setNameError] = useState('');
+  const [levelError, setLevelError] = useState('');
+  const [streamError, setStreamError] = useState('');
+
+  const streamOptions = level ? STREAMS_BY_LEVEL[level] : [];
+
+  const chooseLevel = (value: GradeLevel) => {
+    setLevel(value);
+    setStream(STREAMS_BY_LEVEL[value][0].value);
+    setLevelError('');
+    setStreamError('');
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmedName = name.trim();
+    let hasError = false;
 
     if (trimmedName.length < 2) {
-      setError('أدخل اسماً من حرفين على الأقل');
-      return;
+      setNameError('أدخل اسماً من حرفين على الأقل');
+      hasError = true;
     }
+    if (!level) {
+      setLevelError('اختر مستواك الدراسي');
+      hasError = true;
+    }
+    if (!stream) {
+      setStreamError('اختر شعبتك');
+      hasError = true;
+    }
+    if (hasError || !level || !stream) return;
 
     localStorage.setItem('philo-guest-name', trimmedName);
+    saveProfile(level, stream);
     window.location.assign('/dashboard');
   };
 
@@ -44,7 +75,8 @@ export function LoginPage() {
               بملاحظات دقيقة وواضحة.
             </h1>
             <p className="mt-3 text-sm opacity-90 leading-relaxed max-w-sm">
-              منصة مغربية لتصحيح المقالات الفلسفية للسنة الأولى والثانية باكالوريا، تقرأ إجابتك من صورة أو نص وتشرح لك كيف تتحسن.
+              منصة مغربية لتصحيح المقالات الفلسفية للجذع المشترك والأولى والثانية باكالوريا،
+              تقرأ إجابتك من صورة أو نص وتشرح لك كيف تتحسن.
             </p>
           </div>
 
@@ -64,7 +96,7 @@ export function LoginPage() {
 
           <div className="mt-8 flex items-center gap-2 text-xs opacity-85">
             <GraduationCap className="w-4 h-4" />
-            <span>الأولى باك · الثانية باك · آداب وعلمي</span>
+            <span>الجذع المشترك · الأولى باك · الثانية باك</span>
           </div>
         </div>
 
@@ -77,7 +109,7 @@ export function LoginPage() {
             </span>
             <h2 className="mt-4 text-2xl font-extrabold text-text-primary">مرحباً بك</h2>
             <p className="mt-1.5 text-sm text-text-muted">
-              أدخل اسمك للبدء. لا حاجة إلى حساب أو كلمة سر.
+              أدخل اسمك ثم اختر مستواك. لا حاجة إلى حساب أو كلمة سر.
             </p>
           </div>
 
@@ -89,15 +121,58 @@ export function LoginPage() {
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
-                if (error) setError('');
+                if (nameError) setNameError('');
               }}
-              error={error}
+              error={nameError}
               placeholder="مثال: بلال فيلو"
               leftIcon={<User className="w-5 h-5" />}
               autoComplete="name"
               autoFocus
               required
             />
+
+            <div>
+              <p className="label">المستوى الدراسي</p>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="اختيار المستوى الدراسي">
+                {GRADE_LEVELS.map((item) => {
+                  const active = level === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => chooseLevel(item.value)}
+                      aria-pressed={active}
+                      className={clsx(
+                        'rounded-xl border px-2 py-3 text-center transition-colors',
+                        active
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-text-secondary hover:border-primary/40',
+                      )}
+                    >
+                      <span className="block text-sm font-bold">{item.label}</span>
+                      <span className="mt-0.5 block text-[11px] opacity-75">{item.short}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {levelError && <p role="alert" className="mt-1 text-xs text-error">{levelError}</p>}
+            </div>
+
+            <Select
+              label="الشعبة"
+              name="academicStream"
+              value={stream}
+              onChange={(event) => {
+                setStream(event.target.value as AcademicStream);
+                setStreamError('');
+              }}
+              error={streamError}
+              options={streamOptions}
+              placeholder={level ? 'اختر شعبتك' : 'اختر المستوى أولاً'}
+              disabled={!level}
+              required
+            />
+
             <Button type="submit" fullWidth size="lg" className="w-full">
               دخول إلى الموقع
               <ArrowLeft className="w-4 h-4" />
@@ -105,7 +180,8 @@ export function LoginPage() {
           </form>
 
           <p className="mt-5 text-xs text-text-muted leading-relaxed">
-            بالدخول، تُحفظ مقالاتك محلياً في هذا المتصفح لتعود إليها في أي وقت.
+            سيُعتمد مستواك في كل الدروس والمفاهيم والتصحيحات. يمكنك تغييره لاحقاً من
+            الإعدادات، وتُحفظ مقالاتك محلياً في هذا المتصفح.
           </p>
 
           <div className="mt-8 pt-5 border-t border-border flex items-center justify-between text-xs text-text-muted">

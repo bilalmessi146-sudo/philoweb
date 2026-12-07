@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
-import { LevelTabs } from '../components/LevelTabs';
+import { ProfileLevelBar } from '../components/ProfileLevelBar';
 import { getCurriculum } from '../data/curriculum';
 import { storedLevel } from '../constants/curriculum';
 import { Search, Brain, Users, Quote, BookMarked, BookOpen, ArrowLeft } from 'lucide-react';
@@ -311,7 +311,7 @@ const GROUPS = [
 type GroupKey = (typeof GROUPS)[number]['key'];
 
 export function KnowledgeBasePage() {
-  const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
+  const level = storedLevel();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<GroupKey>('all');
   const curriculum = getCurriculum(level);
@@ -340,7 +340,7 @@ export function KnowledgeBasePage() {
       </header>
 
       <div className="mb-6 space-y-4">
-        <LevelTabs value={level} onChange={setLevel} />
+        <ProfileLevelBar />
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -349,7 +349,7 @@ export function KnowledgeBasePage() {
                 دروس {curriculum.label}
               </CardTitle>
               <Link
-                to={`/curriculum?level=${level}`}
+                to="/curriculum"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
               >
                 فتح المجزوءات كاملة
@@ -365,7 +365,7 @@ export function KnowledgeBasePage() {
                   {module.lessons.map((lesson) => (
                     <Link
                       key={lesson.id}
-                      to={`/curriculum?level=${level}&lesson=${lesson.id}`}
+                      to={`/curriculum?lesson=${lesson.id}`}
                       className="badge badge-neutral text-[11px] transition-colors hover:border-primary hover:text-primary"
                     >
                       {lesson.title}

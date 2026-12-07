@@ -20,22 +20,50 @@ async function getUserByEmail(db: Db, email: string) {
     password_hash: string;
     full_name: string;
     academic_stream: string;
+    grade_level: string | null;
   }>('SELECT * FROM users WHERE email = ? AND is_active = 1', email);
 }
 
 async function getUserById(db: Db, id: string) {
-  return db.get(
+  return db.get<{
+    id: string;
+    email: string;
+    full_name: string;
+    academic_stream: string;
+    grade_level: string | null;
+    created_at: string;
+    preferences: string | null;
+  }>(
     'SELECT id, email, full_name, academic_stream, grade_level, created_at, preferences FROM users WHERE id = ? AND is_active = 1',
     id,
   );
 }
+
+const gradeLevelEnum = z.enum(['TC', '1BAC', '2BAC']);
+const academicStreamEnum = z.enum([
+  'SM',
+  'TECH',
+  'HUM',
+  'ORIG',
+  'SE',
+  'ECO',
+  'SMA',
+  'SMB',
+  'SP',
+  'SVT',
+  'PC',
+  'Economics',
+  'Humanities',
+  'Other',
+]);
 
 // Validation schemas (identical to the Express backend)
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
-  academicStream: z.enum(['SMA', 'SMB', 'PC', 'SVT', 'Economics', 'Humanities', 'Other']),
+  academicStream: academicStreamEnum,
+  gradeLevel: gradeLevelEnum.default('2BAC'),
 });
 
 const loginSchema = z.object({
@@ -57,12 +85,13 @@ auth.post('/register', async (c) => {
     const passwordHash = await hashPassword(data.password);
     const userId = crypto.randomUUID();
     await db.run(
-      'INSERT INTO users (id, email, password_hash, full_name, academic_stream) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO users (id, email, password_hash, full_name, academic_stream, grade_level) VALUES (?, ?, ?, ?, ?, ?)',
       userId,
       data.email,
       passwordHash,
       data.fullName,
       data.academicStream,
+      data.gradeLevel,
     );
 
     const token = await generateToken(userId, c.env);
@@ -70,7 +99,13 @@ auth.post('/register', async (c) => {
 
     return c.json(
       {
-        user: { id: userId, email: data.email, fullName: data.fullName, academicStream: data.academicStream },
+        user: {
+          id: userId,
+          email: data.email,
+          fullName: data.fullName,
+          academicStream: data.academicStream,
+          gradeLevel: data.gradeLevel,
+        },
         message: 'Registration successful',
       },
       201,
@@ -105,7 +140,13 @@ auth.post('/login', async (c) => {
     setTokenCookie(c, token);
 
     return c.json({
-      user: { id: user.id, email: user.email, fullName: user.full_name, academicStream: user.academic_stream },
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.full_name,
+        academicStream: user.academic_stream,
+        gradeLevel: user.grade_level || '2BAC',
+      },
       message: 'Login successful',
     });
   } catch (error) {
@@ -132,7 +173,8 @@ auth.patch('/profile', authMiddleware, async (c) => {
   try {
     const updateSchema = z.object({
       fullName: z.string().min(2).optional(),
-      academicStream: z.enum(['SMA', 'SMB', 'PC', 'SVT', 'Economics', 'Humanities', 'Other']).optional(),
+      academicStream: academicStreamEnum.optional(),
+      gradeLevel: gradeLevelEnum.optional(),
       preferences: z.object({
         theme: z.enum(['dark', 'light']).optional(),
         language: z.enum(['ar', 'fr']).optional(),
@@ -154,6 +196,10 @@ auth.patch('/profile', authMiddleware, async (c) => {
       updates.push('academic_stream = ?');
       params.push(data.academicStream);
     }
+    if (data.gradeLevel) {
+      updates.push('grade_level = ?');
+      params.push(data.gradeLevel);
+    }
     if (data.preferences) {
       updates.push('preferences = ?');
       params.push(JSON.stringify(data.preferences));
@@ -167,7 +213,19 @@ auth.patch('/profile', authMiddleware, async (c) => {
     }
 
     const updatedUser = await getUserById(db, user.id);
-    return c.json({ user: updatedUser });
+    return c.json({
+      user: updatedUser
+        ? {
+            id: updatedUser.id,
+            email: updatedUser.email,
+            fullName: updatedUser.full_name,
+            academicStream: updatedUser.academic_stream,
+            gradeLevel: updatedUser.grade_level || '2BAC',
+            createdAt: updatedUser.created_at,
+            preferences: updatedUser.preferences ? JSON.parse(updatedUser.preferences) : undefined,
+          }
+        : null,
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return c.json({ error: 'Validation error', details: error.errors }, 400);

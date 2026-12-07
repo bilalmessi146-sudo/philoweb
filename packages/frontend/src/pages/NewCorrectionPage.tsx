@@ -1,19 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input, Select } from '../components/ui/Input';
 import { api } from '../utils/api';
-import type { AcademicStream, AssignmentType, GradeLevel } from '../types';
+import type { AssignmentType } from '../types';
 import {
-  GRADE_LEVELS,
-  STREAMS_BY_LEVEL,
   levelLabel,
-  saveProfile,
   storedLevel,
   storedStream,
+  streamLabel,
 } from '../constants/curriculum';
-import { FileText, Upload, Send, ScanText, X, Lightbulb, GraduationCap } from 'lucide-react';
+import { FileText, Upload, Send, ScanText, X, Lightbulb, GraduationCap, Settings2 } from 'lucide-react';
 
 const ASSIGNMENT_TYPES: Array<{ value: AssignmentType; label: string }> = [
   { value: 'open_question', label: 'سؤال مفتوح / إشكال فلسفي' },
@@ -24,8 +22,8 @@ const ASSIGNMENT_TYPES: Array<{ value: AssignmentType; label: string }> = [
 export function NewCorrectionPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
-  const [academicStream, setAcademicStream] = useState<AcademicStream>(() => storedStream(storedLevel()));
+  const level = storedLevel();
+  const academicStream = storedStream(level);
   const [assignmentType, setAssignmentType] = useState<AssignmentType>('open_question');
   const [title, setTitle] = useState('');
   const [question, setQuestion] = useState('');
@@ -37,14 +35,8 @@ export function NewCorrectionPage() {
   const [file, setFile] = useState<File>();
   const [dragging, setDragging] = useState(false);
 
-  const streamOptions = useMemo(() => STREAMS_BY_LEVEL[level], [level]);
   const needsOriginalText = assignmentType !== 'open_question';
   const canSubmit = question.trim().length >= 10 && (answer.trim().length > 0 || Boolean(file));
-
-  const changeLevel = (value: GradeLevel) => {
-    setLevel(value);
-    setAcademicStream(STREAMS_BY_LEVEL[value][0].value);
-  };
 
   const pickFile = (selected?: File) => {
     if (!selected) return;
@@ -71,7 +63,6 @@ export function NewCorrectionPage() {
     if (!canSubmit) return;
     setSaving(true);
     setError('');
-    saveProfile(level, academicStream);
     try {
       const result = await api.createAssignment({
         title: title.trim() || 'مقال فلسفي',
@@ -100,7 +91,7 @@ export function NewCorrectionPage() {
         </div>
         <h1 className="text-3xl font-bold">تصحيح مقال جديد</h1>
         <p className="text-text-muted mt-2">
-          اختر مستواك وشعبتك، ثم اكتب إجابتك أو ارفع صورة واضحة لها. سيصحح الذكاء الاصطناعي مقالك وفق شبكة التنقيط الرسمية.
+          سيُصحح مقالك حسب مستواك وشعبتك المسجلين في الإعدادات، ثم اكتب إجابتك أو ارفع صورة واضحة لها. سيصحح الذكاء الاصطناعي مقالك وفق شبكة التنقيط الرسمية.
         </p>
       </div>
 
@@ -110,21 +101,19 @@ export function NewCorrectionPage() {
             <CardHeader>
               <CardTitle>المستوى والشعبة</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Select
-                label="المستوى الدراسي"
-                value={level}
-                onChange={(e) => changeLevel(e.target.value as GradeLevel)}
-                options={GRADE_LEVELS.map((item) => ({ value: item.value, label: item.label }))}
-              />
-              <Select
-                label="الشعبة"
-                value={academicStream}
-                onChange={(e) => setAcademicStream(e.target.value as AcademicStream)}
-                options={streamOptions}
-              />
-              <div className="sm:col-span-2 rounded-lg bg-primary/5 border border-primary/15 p-3 text-sm text-text-secondary">
-                سيُصحح المقال حسب منهجية <strong>{levelLabel(level)}</strong> وشعبة <strong>{streamOptions.find((option) => option.value === academicStream)?.label}</strong>.
+            <CardContent>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-primary/5 p-4 text-sm text-text-secondary">
+                <p>
+                  سيُصحح المقال حسب منهجية <strong className="text-text-primary">{levelLabel(level)}</strong> وشعبة{' '}
+                  <strong className="text-text-primary">{streamLabel(academicStream)}</strong>.
+                </p>
+                <Link
+                  to="/settings"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                  تغيير المستوى من الإعدادات
+                </Link>
               </div>
             </CardContent>
           </Card>
