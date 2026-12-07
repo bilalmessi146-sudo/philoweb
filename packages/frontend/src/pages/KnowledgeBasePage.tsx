@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
@@ -315,6 +315,38 @@ export function KnowledgeBasePage() {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<GroupKey>('all');
   const curriculum = getCurriculum(level);
+  const [ownerCards, setOwnerCards] = useState<Array<{ id: string; title: string; text: string; levels: string[] }>>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/knowledge', { credentials: 'same-origin' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { entries?: Array<Record<string, unknown>> } | null) => {
+        if (cancelled || !data?.entries) return;
+        const cards = data.entries
+          .filter((entry) => entry.source === 'owner')
+          .map((entry) => ({
+            id: String(entry.id ?? ''),
+            title: String(entry.title_ar ?? entry.title ?? ''),
+            text: String(entry.content_ar ?? entry.content ?? ''),
+            levels: Array.isArray(entry.academic_streams) ? (entry.academic_streams as string[]) : [],
+          }));
+        setOwnerCards(cards);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visibleOwnerCards = useMemo(() => {
+    const needle = query.trim();
+    return ownerCards.filter((card) => {
+      if (card.levels.length > 0 && !card.levels.includes(level)) return false;
+      if (!needle) return true;
+      return `${card.title} ${card.text}`.includes(needle);
+    });
+  }, [ownerCards, query, level]);
 
   const entries = useMemo(() => {
     const needle = query.trim();
@@ -402,6 +434,30 @@ export function KnowledgeBasePage() {
           ))}
         </div>
       </div>
+
+      {visibleOwnerCards.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold text-text-primary">
+            <BookMarked className="h-5 w-5 text-primary" />
+            بطاقات أضافها الأستاذ
+          </h2>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {visibleOwnerCards.map((card) => (
+              <Card key={card.id} hoverable>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>{card.title}</CardTitle>
+                    <span className="badge badge-primary">إضافة</span>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm leading-relaxed text-text-secondary">{card.text}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {entries.length === 0 ? (
         <Card>

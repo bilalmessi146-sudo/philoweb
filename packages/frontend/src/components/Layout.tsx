@@ -20,9 +20,12 @@ import {
   GraduationCap,
   Sparkles,
   BookMarked,
+  Megaphone,
+  Wrench,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { levelShort, storedLevel, storedStream, streamLabel } from '../constants/curriculum';
+import { useSiteStatus } from '../hooks/useSiteStatus';
 import { LogoMark, LogoWordmark } from './brand/Logo';
 
 type NavItem = { path: string; label: string; icon: React.ElementType };
@@ -59,6 +62,10 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const [announcementHidden, setAnnouncementHidden] = React.useState(
+    () => sessionStorage.getItem('philo-announcement-hidden') === '1',
+  );
+  const siteStatus = useSiteStatus();
   const storedName = localStorage.getItem('philo-guest-name')?.trim();
   const guestName = storedName || 'بلال';
   const currentLevel = storedLevel();
@@ -282,6 +289,31 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
             </div>
           </div>
         </header>
+
+        {siteStatus.maintenance.enabled && (
+          <div className="no-print flex items-start gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-400">
+            <Wrench className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <span>{siteStatus.maintenance.text || 'التصحيح متوقف مؤقتاً، نعود قريباً إن شاء الله.'}</span>
+          </div>
+        )}
+
+        {siteStatus.announcement.enabled && siteStatus.announcement.text && !announcementHidden && (
+          <div className="no-print flex items-start gap-2 border-b border-primary/20 bg-primary/10 px-4 py-2.5 text-xs font-semibold leading-relaxed text-primary">
+            <Megaphone className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <p className="flex-1">{siteStatus.announcement.text}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setAnnouncementHidden(true);
+                sessionStorage.setItem('philo-announcement-hidden', '1');
+              }}
+              className="rounded-md px-1.5 text-primary/70 hover:text-primary"
+              aria-label="إغلاق الإعلان"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <main className="flex-1">
           <Outlet />

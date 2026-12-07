@@ -13,7 +13,8 @@ import {
   storedStream,
   streamLabel,
 } from '../constants/curriculum';
-import { Check, GraduationCap, Palette, User } from 'lucide-react';
+import { getVisitorId } from '../hooks/useVisitTracker';
+import { Check, GraduationCap, MessageSquare, Palette, Send, User } from 'lucide-react';
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -22,6 +23,41 @@ export function SettingsPage() {
   const [stream, setStream] = useState<AcademicStream>(() => storedStream(storedLevel()));
   const [saved, setSaved] = useState(false);
   const [nameError, setNameError] = useState('');
+  const [messageBody, setMessageBody] = useState('');
+  const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [messageError, setMessageError] = useState('');
+
+  const sendMessage = async () => {
+    const body = messageBody.trim();
+    if (body.length < 3) {
+      setMessageError('اكتب رسالة من 3 أحرف على الأقل.');
+      return;
+    }
+    setMessageError('');
+    setMessageState('sending');
+    try {
+      const response = await fetch('/api/site/messages', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitorId: getVisitorId(),
+          name: name.trim() || 'زائر',
+          level,
+          body,
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || 'تعذّر إرسال الرسالة.');
+      }
+      setMessageBody('');
+      setMessageState('sent');
+    } catch (error) {
+      setMessageState('idle');
+      setMessageError(error instanceof Error ? error.message : 'تعذّر إرسال الرسالة.');
+    }
+  };
 
   const streamOptions = useMemo(() => STREAMS_BY_LEVEL[level], [level]);
 
@@ -116,6 +152,42 @@ export function SettingsPage() {
           <CardContent className="flex flex-wrap gap-3">
             <Button variant={theme === 'dark' ? 'primary' : 'secondary'} onClick={() => setTheme('dark')}>الوضع الداكن</Button>
             <Button variant={theme === 'light' ? 'primary' : 'secondary'} onClick={() => setTheme('light')}>الوضع الفاتح</Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-primary" /> راسل مالك الموقع
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-text-muted leading-relaxed">
+              عندك اقتراح أو لاحظت مشكلة؟ اكتب رسالتك وستصل مباشرة إلى مالك الموقع.
+            </p>
+            <textarea
+              value={messageBody}
+              onChange={(event) => {
+                setMessageBody(event.target.value);
+                setMessageState('idle');
+                setMessageError('');
+              }}
+              rows={4}
+              maxLength={1000}
+              placeholder="اكتب ملاحظتك هنا…"
+              className="w-full resize-none rounded-xl border border-border bg-bg-primary px-3 py-2 text-sm text-text-primary outline-none focus:border-primary"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => void sendMessage()}
+                disabled={messageState === 'sending' || messageBody.trim().length < 3}
+                leftIcon={<Send className="w-4 h-4" />}
+              >
+                {messageState === 'sending' ? 'جارٍ الإرسال…' : 'إرسال الرسالة'}
+              </Button>
+              {messageState === 'sent' && <span className="text-sm text-success">وصلت رسالتك ✓ شكراً لك.</span>}
+              {messageError && <span className="text-sm text-error">{messageError}</span>}
+            </div>
           </CardContent>
         </Card>
 

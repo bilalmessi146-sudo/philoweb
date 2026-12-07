@@ -1,10 +1,11 @@
 import { Suspense, lazy, useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
+import { useVisitTracker } from './hooks/useVisitTracker';
 
 // Lazy load pages for code splitting
 const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -17,6 +18,7 @@ const ProgressPage = lazy(() => import('./pages/ProgressPage').then(m => ({ defa
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const KnowledgeBasePage = lazy(() => import('./pages/KnowledgeBasePage').then(m => ({ default: m.KnowledgeBasePage })));
 const CurriculumPage = lazy(() => import('./pages/CurriculumPage').then(m => ({ default: m.CurriculumPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -30,7 +32,24 @@ function ScrollToTop() {
 
 function AppRoutes() {
   const { theme } = useTheme();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [guestName] = useState(() => localStorage.getItem('philo-guest-name')?.trim() ?? '');
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+
+  useVisitTracker();
+
+  // Discreet owner shortcut: Ctrl+Shift+A. No visible link anywhere.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        navigate('/admin');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
 
   return (
     <div className={`page ${theme}`} data-theme={theme}>
@@ -42,7 +61,12 @@ function AppRoutes() {
           </div>
         }
       >
-        {!guestName ? (
+        {isAdminRoute ? (
+          <Routes>
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Routes>
+        ) : !guestName ? (
           <LoginPage />
         ) : (
           <Routes>

@@ -208,6 +208,61 @@ const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_knowledge_base_module ON knowledge_base(module_number)`,
   `CREATE INDEX IF NOT EXISTS idx_file_uploads_user_id ON file_uploads(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_settings_user_id_key ON settings(user_id, key)`,
+  // ---- Owner panel: anonymous visit analytics, messages, config, audit ----
+  `CREATE TABLE IF NOT EXISTS site_visits (
+    id TEXT PRIMARY KEY,
+    visitor_id TEXT NOT NULL,
+    user_id TEXT,
+    path TEXT,
+    referrer TEXT,
+    level TEXT,
+    stream TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_site_visits_visitor ON site_visits(visitor_id)`,
+  `CREATE TABLE IF NOT EXISTS visitor_profiles (
+    visitor_id TEXT PRIMARY KEY,
+    user_id TEXT,
+    name TEXT,
+    level TEXT,
+    stream TEXT,
+    visits INTEGER DEFAULT 0,
+    blocked INTEGER DEFAULT 0,
+    first_seen DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_seen DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_visitor_profiles_last_seen ON visitor_profiles(last_seen)`,
+  `CREATE INDEX IF NOT EXISTS idx_visitor_profiles_user ON visitor_profiles(user_id)`,
+  `CREATE TABLE IF NOT EXISTS site_messages (
+    id TEXT PRIMARY KEY,
+    visitor_id TEXT,
+    name TEXT,
+    level TEXT,
+    body TEXT NOT NULL,
+    is_read INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_site_messages_created ON site_messages(created_at)`,
+  `CREATE TABLE IF NOT EXISTS site_config (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS admin_audit (
+    id TEXT PRIMARY KEY,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit(created_at)`,
+  `CREATE TABLE IF NOT EXISTS admin_attempts (
+    id TEXT PRIMARY KEY,
+    ip_hash TEXT,
+    success INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_admin_attempts_ip ON admin_attempts(ip_hash, created_at)`,
 ];
 
 let cachedClient: { key: string; db: Db; ready: Promise<void> } | null = null;

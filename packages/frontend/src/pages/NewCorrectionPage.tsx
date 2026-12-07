@@ -11,7 +11,8 @@ import {
   storedStream,
   streamLabel,
 } from '../constants/curriculum';
-import { FileText, Upload, Send, ScanText, X, Lightbulb, GraduationCap, Settings2 } from 'lucide-react';
+import { useSiteStatus } from '../hooks/useSiteStatus';
+import { FileText, Upload, Send, ScanText, X, Lightbulb, GraduationCap, Settings2, Wrench } from 'lucide-react';
 
 const ASSIGNMENT_TYPES: Array<{ value: AssignmentType; label: string }> = [
   { value: 'open_question', label: 'سؤال مفتوح / إشكال فلسفي' },
@@ -20,6 +21,7 @@ const ASSIGNMENT_TYPES: Array<{ value: AssignmentType; label: string }> = [
 ];
 
 export function NewCorrectionPage() {
+  const siteStatus = useSiteStatus();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const level = storedLevel();
@@ -94,6 +96,15 @@ export function NewCorrectionPage() {
           سيُصحح مقالك حسب مستواك وشعبتك المسجلين في الإعدادات، ثم اكتب إجابتك أو ارفع صورة واضحة لها. سيصحح الذكاء الاصطناعي مقالك وفق شبكة التنقيط الرسمية.
         </p>
       </div>
+
+      {siteStatus.maintenance.enabled && (
+        <div className="mb-6 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-700 dark:text-amber-400">
+          <Wrench className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <span>
+            {siteStatus.maintenance.text || 'التصحيح متوقف مؤقتاً، نعود قريباً إن شاء الله.'}
+          </span>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

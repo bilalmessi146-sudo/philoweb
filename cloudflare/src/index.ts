@@ -5,6 +5,8 @@ import assignmentRoutes from './routes/assignments.js';
 import correctionRoutes from './routes/corrections.js';
 import knowledgeRoutes from './routes/knowledge.js';
 import settingsRoutes from './routes/settings.js';
+import siteRoutes from './routes/site.js';
+import adminRoutes from './routes/admin.js';
 
 /**
  * Bilal Philo — Cloudflare Worker API app (Hono).
@@ -54,6 +56,8 @@ app.route('/api/assignments', assignmentRoutes);
 app.route('/api/corrections', correctionRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/settings', settingsRoutes);
+app.route('/api/site', siteRoutes);
+app.route('/api/admin', adminRoutes);
 
 // 404 for unknown API paths (Pages serves the frontend for everything else)
 app.notFound((c) => {

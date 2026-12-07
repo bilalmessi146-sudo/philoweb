@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authMiddleware, type AuthEnv } from '../auth.js';
 import { ensureDbReady, type Db } from '../db.js';
 import type { Env } from '../env.js';
+import { submissionGuard } from '../site-guard.js';
 import { extractTextFromDocument, generateEssayCorrection } from '../gemini.js';
 
 const assignments = new Hono<AuthEnv>();
@@ -157,6 +158,10 @@ assignments.post('/', authMiddleware, async (c) => {
 
     const user = c.get('user');
     const db = await ensureDbReady(c.env);
+    const guard = await submissionGuard(db, user.id);
+    if (guard) {
+      return guard.status === 503 ? c.json({ error: guard.message }, 503) : c.json({ error: guard.message }, 403);
+    }
     const assignmentId = crypto.randomUUID();
     const ext = upload ? (upload.originalName.split('.').pop() || '') : '';
     const storedFilename = upload ? `${crypto.randomUUID()}.${ext}` : null;

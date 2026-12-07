@@ -22,6 +22,11 @@ export interface Env {
   GEMINI_MODEL?: string;
   /** Optional comma-separated fallback Gemini models. */
   GEMINI_FALLBACK_MODELS?: string;
+  /**
+   * Optional owner-panel passcode. When set in Cloudflare it overrides the
+   * built-in hashed fallback and can be rotated without a deploy.
+   */
+  ADMIN_KEY?: string;
 }
 
 export interface AuthUser {
