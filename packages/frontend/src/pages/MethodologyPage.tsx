@@ -1,36 +1,12 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Lightbulb, Scale, PenTool, CheckCircle, ListChecks, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { LevelTabs } from '../components/LevelTabs';
+import { getCurriculum } from '../data/curriculum';
+import { storedLevel } from '../constants/curriculum';
+import type { GradeLevel } from '../types';
 
-const STEPS = [
-  {
-    icon: Lightbulb,
-    title: 'المقدمة',
-    subtitle: 'تأطير الإشكال',
-    text: 'انطلق من ملاحظة أو مثال يثير الموضوع، ثم صغ الإشكالية في سؤال واضح، وأعلن عن مسار بحثك.',
-    bullets: ['تجنّب السرد التاريخي', 'حدّد المفاهيم الأساسية', 'اطرح مفارقة أو تناقضاً'],
-  },
-  {
-    icon: Scale,
-    title: 'التحليل',
-    subtitle: 'تفكيك المفاهيم',
-    text: 'حلّل مفهوم السؤال إلى عناصره، وبيّن العلاقات بينها، ثم اعرض أطروحة مدعومة بحجج ومرجعيات.',
-    bullets: ['عرّف المفهوم بدقة', 'وظّف حججاً فلسفية', 'استشهد بأمثلة من الواقع'],
-  },
-  {
-    icon: PenTool,
-    title: 'المناقشة',
-    subtitle: 'الموقف النقدي',
-    text: 'وازن بين الأطروحة ونقيضها، واختبر حدود كل موقف، ثم ابنِ موقفاً شخصياً مبرراً لا مجرد تلخيص.',
-    bullets: ['اعرض نقيض الأطروحة', 'انقد الحجج لا الأشخاص', 'برّر موقفك بالدليل'],
-  },
-  {
-    icon: CheckCircle,
-    title: 'التركيب والخاتمة',
-    subtitle: 'حصيلة المقال',
-    text: 'اجمع خيوط التحليل والمناقشة في نتيجة واضحة تجيب عن الإشكالية، ثم افتح أفقاً جديداً للتأمل.',
-    bullets: ['أجب عن السؤال مباشرة', 'لا تُضف أفكاراً جديدة', 'اختم بسؤال أو امتداد'],
-  },
-];
+const STEP_ICONS = [Lightbulb, Scale, PenTool, CheckCircle];
 
 const GRID = [
   { label: 'الفهم', value: 4, note: 'استيعاب السؤال والمفاهيم' },
@@ -49,6 +25,14 @@ const MISTAKES = [
 ];
 
 export function MethodologyPage() {
+  const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
+  const curriculum = getCurriculum(level);
+  const methodology = curriculum.methodology;
+  const steps = methodology.steps.map((step, index) => ({
+    icon: STEP_ICONS[index % STEP_ICONS.length],
+    ...step,
+  }));
+
   return (
     <div className="main-content max-w-6xl" dir="rtl">
       <header className="mb-8">
@@ -58,12 +42,19 @@ export function MethodologyPage() {
         </span>
         <h1 className="mt-4 text-3xl font-extrabold">المنهجية الفلسفية</h1>
         <p className="mt-2 max-w-2xl text-text-muted">
-          خطوات كتابة مقال متكامل وفق منهجية البكالوريا المغربية، من تأطير الإشكال إلى الخاتمة، مع شبكة التنقيط الرسمية.
+          خطوات الكتابة الفلسفية وفق منهجية {curriculum.label} في المغرب، من فهم السؤال إلى الخاتمة،
+          مع شبكة التنقيط الرسمية.
+        </p>
+        <div className="mt-4">
+          <LevelTabs value={level} onChange={setLevel} />
+        </div>
+        <p className="mt-4 max-w-3xl rounded-xl border border-primary/15 bg-primary/5 p-4 text-sm leading-relaxed text-text-secondary">
+          {methodology.intro}
         </p>
       </header>
 
       <div className="grid gap-5 md:grid-cols-2">
-        {STEPS.map(({ icon: Icon, title, subtitle, text, bullets }, index) => (
+        {steps.map(({ icon: Icon, title, subtitle, text, bullets }, index) => (
           <Card key={title} hoverable>
             <CardHeader>
               <div className="flex items-start gap-3">
@@ -132,9 +123,14 @@ export function MethodologyPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-5 rounded-lg border border-primary/15 bg-primary/5 p-3 text-xs text-text-secondary">
-              نصيحة: اكتب مسودة أولى دون توقف، ثم راجعها على ضوء شبكة التنقيط قبل الإرسال للتصحيح.
-            </p>
+            <div className="mt-5 rounded-lg border border-primary/15 bg-primary/5 p-3">
+              <p className="text-xs font-bold text-primary">نصائح خاصة بـ{curriculum.label}</p>
+              <ul className="mt-2 list-disc space-y-1 pr-4 text-xs leading-relaxed text-text-secondary">
+                {methodology.tips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </div>
           </CardContent>
         </Card>
       </div>

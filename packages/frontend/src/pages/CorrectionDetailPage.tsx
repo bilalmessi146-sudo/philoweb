@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, CheckCircle2, HelpCircle, Loader2, RefreshCw, Send } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -30,6 +30,7 @@ export function CorrectionDetailPage() {
   const [assignment, setAssignment] = useState<(Assignment & { correction?: Correction })>();
   const [conversations, setConversations] = useState<LearningConversation[]>([]);
   const [question, setQuestion] = useState('');
+  const [pendingQuestion, setPendingQuestion] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -94,24 +95,48 @@ export function CorrectionDetailPage() {
     }
   };
 
-  const sendQuestion = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!id || question.trim().length < 5 || sending) return;
+  const askQuestion = async (raw: string) => {
+    const text = raw.trim();
+    if (!id || text.length < 5 || sending) return;
     setSending(true);
     setChatError('');
+    setPendingQuestion(text);
+    setQuestion('');
     try {
-      const result = await api.askLearningQuestion(id, { question: question.trim() });
+      const result = await api.askLearningQuestion(id, { question: text });
       setConversations((current) => [...current, result.conversation]);
-      setQuestion('');
     } catch (requestError) {
       const message = (requestError as { response?: { data?: { error?: string } } }).response?.data?.error;
       setChatError(message || 'تعذر الحصول على إجابة. حاول مرة أخرى بعد قليل.');
+      setQuestion(text);
     } finally {
       setSending(false);
+      setPendingQuestion('');
     }
   };
 
+  const sendQuestion = async (event: FormEvent) => {
+    event.preventDefault();
+    await askQuestion(question);
+  };
+
   const correction = assignment?.correction;
+
+  const suggestions = useMemo(() => {
+    const items = [
+      'كيف أعمّق المناقشة في مقالي؟',
+      'ما الفرق بين التحليل والمناقشة؟',
+      'أعد صياغة جملة ضعيفة من مقالي',
+      'أعطني مثالاً فلسفياً يناسب موضوعي',
+      'كيف أستعمل موقف فيلسوف في التحليل؟',
+    ];
+    const weakness = correction?.weaknesses?.[0];
+    if (weakness) {
+      const short = weakness.length > 70 ? `${weakness.slice(0, 70)}…` : weakness;
+      items.unshift(`كيف أعالج هذه الملاحظة: ${short}`);
+    }
+    return items.slice(0, 5);
+  }, [correction]);
 
   return (
     <div className="main-content max-w-5xl" dir="rtl">
@@ -207,14 +232,75 @@ export function CorrectionDetailPage() {
           {correction.improvedModel && <Card><CardHeader><CardTitle>نموذج مقترح للتحسين</CardTitle></CardHeader><CardContent className="whitespace-pre-wrap leading-8">{correction.improvedModel}</CardContent></Card>}
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><HelpCircle className="w-5 h-5" /> اسأل عن تصحيحك</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><HelpCircle className="w-5 h-5" /> اسأل عن تصحيحك</CardTitle>
+              <p className="mt-1 text-sm text-text-muted">
+                اطرح سؤالاً محدداً عن مقالك؛ سيجيبك الأستاذ اعتماداً على نقطك وأدلة من إجابتك، لا بجواب عام.
+              </p>
+            </CardHeader>
             <CardContent>
-              <div className="space-y-4 mb-5">
-                {conversations.map((conversation) => <div key={conversation.id} className="rounded-lg bg-tertiary p-4"><p className="font-semibold">{conversation.questionAr || conversation.question}</p><p className="mt-2 whitespace-pre-wrap leading-7">{conversation.answerAr || conversation.answer}</p></div>)}
+              <div className="mb-5 space-y-4">
+                {conversations.length === 0 && !sending && (
+                  <div className="rounded-lg border border-dashed border-border p-4 text-sm text-text-muted">
+                    لا توجد أسئلة بعد. اختر سؤالاً مقترحاً أو اكتب سؤالك أسفل.
+                  </div>
+                )}
+                {conversations.map((conversation) => (
+                  <div key={conversation.id} className="space-y-2">
+                    <div className="rounded-lg bg-primary/10 p-4">
+                      <p className="text-xs font-bold text-primary">سؤالك</p>
+                      <p className="mt-1 font-semibold">{conversation.questionAr || conversation.question}</p>
+                    </div>
+                    <div className="rounded-lg bg-tertiary p-4">
+                      <p className="text-xs font-bold text-text-muted">جواب الأستاذ</p>
+                      <p className="mt-1 whitespace-pre-wrap leading-7">{conversation.answerAr || conversation.answer}</p>
+                    </div>
+                  </div>
+                ))}
+                {sending && pendingQuestion && (
+                  <div className="space-y-2">
+                    <div className="rounded-lg bg-primary/10 p-4">
+                      <p className="text-xs font-bold text-primary">سؤالك</p>
+                      <p className="mt-1 font-semibold">{pendingQuestion}</p>
+                    </div>
+                    <div className="flex items-center gap-2 rounded-lg bg-tertiary p-4 text-sm text-text-muted">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      الأستاذ يقرأ تصحيحك ويجيب...
+                    </div>
+                  </div>
+                )}
               </div>
+
+              <div className="mb-4">
+                <p className="mb-2 text-xs font-bold text-text-muted">أسئلة مقترحة</p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      className="chip max-w-full text-right"
+                      onClick={() => void askQuestion(suggestion)}
+                      disabled={sending}
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <form onSubmit={sendQuestion} className="flex gap-3">
-                <input className="input min-w-0 flex-1" value={question} onChange={(event) => setQuestion(event.target.value)} minLength={5} placeholder="مثال: كيف أعمّق المناقشة؟" aria-label="سؤالك عن التصحيح" />
-                <Button type="submit" leftIcon={<Send className="w-4 h-4" />} isLoading={sending} disabled={question.trim().length < 5}>إرسال</Button>
+                <input
+                  className="input min-w-0 flex-1"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  minLength={5}
+                  placeholder="مثال: كيف أعمّق المناقشة في الفقرة الثانية؟"
+                  aria-label="سؤالك عن التصحيح"
+                  disabled={sending}
+                />
+                <Button type="submit" leftIcon={<Send className="w-4 h-4" />} isLoading={sending} disabled={question.trim().length < 5 || sending}>
+                  إرسال
+                </Button>
               </form>
               {chatError && <p role="alert" className="mt-3 text-sm text-error">{chatError}</p>}
             </CardContent>

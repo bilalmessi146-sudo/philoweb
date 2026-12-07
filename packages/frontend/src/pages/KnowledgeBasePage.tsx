@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
-import { Search, Brain, Users, Quote, BookMarked } from 'lucide-react';
+import { LevelTabs } from '../components/LevelTabs';
+import { getCurriculum } from '../data/curriculum';
+import { storedLevel } from '../constants/curriculum';
+import { Search, Brain, Users, Quote, BookMarked, BookOpen, ArrowLeft } from 'lucide-react';
 import { clsx } from 'clsx';
+import type { GradeLevel } from '../types';
 
 type Entry = {
   category: 'concept' | 'philosopher' | 'argument';
+  level: GradeLevel;
   title: string;
   text: string;
   refs: string;
@@ -15,6 +21,159 @@ type Entry = {
 const ENTRIES: Entry[] = [
   {
     category: 'concept',
+    level: 'TC',
+    title: 'الفلسفة',
+    text: 'بحث عقلي نقدي في أسئلة الوجود والمعرفة والقيم، يطلب التعليل والبرهان بدل الاكتفاء بالرأي الجاهز.',
+    refs: 'سقراط · أفلاطون · أرسطو',
+    tags: ['مدخل', 'التساؤل', 'النقد'],
+  },
+  {
+    category: 'concept',
+    level: 'TC',
+    title: 'الأسطورة واللوغوس',
+    text: 'الأسطورة تفسير خيالي للظواهر بالآلهة، واللوغوس تفسير عقلي سببي؛ وبهما يُفهم انتقال الفكر اليوناني إلى الفلسفة.',
+    refs: 'طاليس · هرقليطس',
+    tags: ['النشأة', 'العقل', 'التفسير'],
+  },
+  {
+    category: 'concept',
+    level: 'TC',
+    title: 'الدهشة',
+    text: 'انفعال الإنسان أمام غرابة الوجود، وتُعدّ أحد مصادر التفلسف إلى جانب الشك والحالات الحدية.',
+    refs: 'أرسطو · كارل ياسبرز',
+    tags: ['التفلسف', 'التساؤل', 'المعنى'],
+  },
+  {
+    category: 'concept',
+    level: 'TC',
+    title: 'الطبيعة والثقافة',
+    text: 'الطبيعة ما يحكمه القانون البيولوجي، والثقافة ما ينتجه الإنسان من قواعد ورموز ومؤسسات.',
+    refs: 'كاسيرر · ليفي-ستروس',
+    tags: ['الإنسان', 'الرمز', 'التنشئة'],
+  },
+  {
+    category: 'concept',
+    level: 'TC',
+    title: 'المؤسسة',
+    text: 'نظام اجتماعي منظم كالأسرة والمدرسة والدولة، يضبط العلاقات وينقل القيم ويضمن استمرار المجتمع.',
+    refs: 'دوركهايم · فوكو · بورديو',
+    tags: ['المجتمع', 'التنظيم', 'السلطة'],
+  },
+  {
+    category: 'concept',
+    level: 'TC',
+    title: 'القيم',
+    text: 'معايير توجّه الحكم والسلوك: معرفية كالحقيقة، وأخلاقية كالخير، وجمالية كالجمال.',
+    refs: 'أفلاطون · كانط · نيتشه',
+    tags: ['الأخلاق', 'الجمال', 'النسبية'],
+  },
+  {
+    category: 'philosopher',
+    level: 'TC',
+    title: 'طاليس',
+    text: 'أول فيلسوف طبيعي في ميليتوس؛ اعتبر الماء أصل الأشياء، فبدأ البحث عن علة طبيعية بدل التفسير الأسطوري.',
+    refs: 'فلسفة الطبيعة · مدرسة ميليتوس',
+    tags: ['النشأة', 'العلة', 'الطبيعة'],
+  },
+  {
+    category: 'philosopher',
+    level: 'TC',
+    title: 'سقراط',
+    text: 'فيلسوف السؤال والحوار؛ ربط الفلسفة بالاعتراف بالجهل ومراجعة الأفكار، ورفض كتابة تعاليمه.',
+    refs: 'محاورات أفلاطون · دفاع سقراط',
+    tags: ['الحوار', 'النقد', 'الجهل'],
+  },
+  {
+    category: 'argument',
+    level: 'TC',
+    title: 'المفارقة',
+    text: 'جمع بين فكرتين متعارضتين ظاهرياً لتحريك التفكير وكشف حدود الرأي السائد.',
+    refs: 'الظاهر · المضمر · السؤال',
+    tags: ['الإشكال', 'التفكير', 'الحجاج'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'الرغبة',
+    text: 'ميل نفسي وجسدي نحو موضوع أو حالة يشعر الإنسان بنقصه إليها، وتتراوح بين الطبيعة والثقافة.',
+    refs: 'سبينوزا · هيغل · فرويد',
+    tags: ['النفس', 'الإشباع', 'الاعتراف'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'اللاوعي',
+    text: 'منطقة نفسية مؤثرة في السلوك دون حضور مباشر، تظهر في الأحلام والأعراض والزلات.',
+    refs: 'فرويد · التحليل النفسي',
+    tags: ['النفس', 'الكبت', 'الدافع'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'التقنية',
+    text: 'تطبيق معرفي وأدوات لتحويل الواقع؛ ليست محايدة تماماً لأنها تعيد تشكيل علاقة الإنسان بالعالم.',
+    refs: 'هايدغر · إليول · ماركوز',
+    tags: ['العلم', 'الأدوات', 'المسؤولية'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'الشغل',
+    text: 'نشاط واعٍ منظم يحوّل الطبيعة ويخلق قيماً؛ قد يكون مصدراً للكرامة أو للاستلاب.',
+    refs: 'هيغل · ماركس',
+    tags: ['العمل', 'الاستلاب', 'الهوية'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'التبادل',
+    text: 'عملية اجتماعية لتبادل المنتجات والخدمات والرموز، تتضمن المنفعة والاعتراف والعلاقة الاجتماعية.',
+    refs: 'ماوس · ماركس · بودريار',
+    tags: ['الاقتصاد', 'الهدية', 'الاستهلاك'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'الفن',
+    text: 'إبداع إنساني ينتج أعمالاً تعبيرية عن الجمال والتجربة الإنسانية، بين المحاكاة والإبداع.',
+    refs: 'أرسطو · كانط · هيغل',
+    tags: ['الجمال', 'الإبداع', 'المحاكاة'],
+  },
+  {
+    category: 'concept',
+    level: '1BAC',
+    title: 'المجتمع',
+    text: 'جماعة بشرية منظمة بعلاقات وثقافة ومؤسسات مشتركة، تتأرجح بين التعاقد والبنية السابقة للفرد.',
+    refs: 'روسو · دوركهايم · ماركس',
+    tags: ['التعاقد', 'البنية', 'الاندماج'],
+  },
+  {
+    category: 'philosopher',
+    level: '1BAC',
+    title: 'فرويد',
+    text: 'مؤسس التحليل النفسي؛ قسّم النفس إلى الهو والأنا والأنا الأعلى، وأكد دور اللاوعي والرغبة.',
+    refs: 'تفسير الأحلام · الأنا والهو',
+    tags: ['اللاوعي', 'الرغبة', 'الكبت'],
+  },
+  {
+    category: 'philosopher',
+    level: '1BAC',
+    title: 'هيغل',
+    text: 'صاحب الجدل التاريخي؛ يرى أن الوعي يتشكل عبر العمل والاعتراف، وأن التاريخ حركة للروح.',
+    refs: 'فينومينولوجيا الروح',
+    tags: ['الاعتراف', 'العمل', 'التاريخ'],
+  },
+  {
+    category: 'argument',
+    level: '1BAC',
+    title: 'المقارنة',
+    text: 'عرض موقفين أو مفهومين مع بيان أوجه التشابه والاختلاف، ثم الحكم عليهما بمعيار واضح.',
+    refs: 'التشابه · الاختلاف · المعيار',
+    tags: ['المنهج', 'التحليل', 'الحكم'],
+  },
+  {
+    category: 'concept',
+    level: '2BAC',
     title: 'الحرية',
     text: 'قدرة الإنسان على الاختيار والتصرف وفق إرادته، وتطرح إشكال علاقتها بالضرورة والمسؤولية.',
     refs: 'سبينوزا · سارتر · كانط',
@@ -22,6 +181,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'concept',
+    level: '2BAC',
     title: 'الوعي',
     text: 'حضور الذات أمام نفسها وأمام العالم؛ يتأسس على التفكير والتأمل، وتنازعه فرضية اللاوعي.',
     refs: 'ديكارت · فرويد · ماركس',
@@ -29,6 +189,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'concept',
+    level: '2BAC',
     title: 'الحقيقة',
     text: 'مطابقة القول للواقع أو انسجامه مع ذاته؛ وتُطرح كيقين ومعيار للحكم لا كرأي فردي.',
     refs: 'أفلاطون · كانط · هايدغر',
@@ -36,6 +197,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'concept',
+    level: '2BAC',
     title: 'الدولة',
     text: 'مؤسسة سياسية تنظم العلاقات بين الأفراد بالحق والقانون، وتُبرَّر بالعقد الاجتماعي أو بالمصلحة العامة.',
     refs: 'هوبز · لوك · روسو',
@@ -43,6 +205,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'concept',
+    level: '2BAC',
     title: 'العمل',
     text: 'نشاط واعٍ يحوّل الطبيعة ويصوغ هوية الإنسان؛ لكنه قد يتحول إلى استلاب حين يُفقد معناه.',
     refs: 'هيغل · ماركس · نيتشه',
@@ -50,6 +213,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'concept',
+    level: '2BAC',
     title: 'العدالة',
     text: 'إعطاء كل ذي حق حقه؛ وتتنوع بين العدالة التوزيعية والتصحيحية والإنصاف الاجتماعي.',
     refs: 'أفلاطون · أرسطو · راولز',
@@ -57,6 +221,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'أفلاطون',
     text: 'صاحب نظرية المثل ومثال الكهف؛ يربط الحقيقة بالعالم العقلي والمعرفة بالتذكر.',
     refs: 'الجمهورية · محاورة فايدون',
@@ -64,6 +229,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'ديكارت',
     text: 'مؤسس الشك المنهجي و«الكوجيتو»؛ يبحث عن يقين أول لا يمكن الشك فيه: أنا أفكر إذن أنا موجود.',
     refs: 'تأملات ميتافيزيقية · مبادئ الفلسفة',
@@ -71,6 +237,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'كانط',
     text: 'أحدث ثورة كوبرنيكية في المعرفة، وميّز بين الظاهر والشيء في ذاته، وصاغ الأمر القطعي في الأخلاق.',
     refs: 'نقد العقل المحض · أسس ميتافيزيقا الأخلاق',
@@ -78,6 +245,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'سبينوزا',
     text: 'يدافع عن الضرورة والجبرية؛ الحرية عنده وعي بالضرورة لا خروجاً عنها، والأخلاق سعادة العقل.',
     refs: 'الأخلاق · رسالة في اللاهوت والسياسة',
@@ -85,6 +253,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'نيتشه',
     text: 'ناقد للأخلاق التقليدية والميتافيزيقا؛ يطرح إرادة القوة و«موت الإله» وإعادة تقييم القيم.',
     refs: 'هكذا تكلم زرادشت · جينيالوجيا الأخلاق',
@@ -92,6 +261,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'philosopher',
+    level: '2BAC',
     title: 'سارتر',
     text: 'ممثل الوجودية: الوجود يسبق الماهية، والإنسان مُحكَم بالحرية فلا عذر له إلا المسؤولية.',
     refs: 'الوجود والعدم · الوجودية مذهب إنساني',
@@ -99,6 +269,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'argument',
+    level: '2BAC',
     title: 'الحجة الجدلية',
     text: 'بناء حجاجي يعرض الأطروحة ونقيضها ثم يتجاوزهما إلى موقف مركّب، مناسب للمناقشة الفلسفية.',
     refs: 'الأطروحة · النقيض · التركيب',
@@ -106,6 +277,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'argument',
+    level: '2BAC',
     title: 'الحجة السببية',
     text: 'إثبات نتيجة عبر ربطها بسببها، بشرط ثبوت العلاقة وعدم وجود سبب بديل يفسّر الظاهرة.',
     refs: 'السبب · النتيجة · الشرط',
@@ -113,6 +285,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'argument',
+    level: '2BAC',
     title: 'حجة المثال',
     text: 'توظيف مثال واقعي أو تاريخي لتقريب الفكرة ودعمها، بشرط أن يكون دقيقاً وذا صلة مباشرة.',
     refs: 'المثال · الحالة · الشاهد',
@@ -120,6 +293,7 @@ const ENTRIES: Entry[] = [
   },
   {
     category: 'argument',
+    level: '2BAC',
     title: 'البرهان بالخلف',
     text: 'افتراض صدق نقيض المطلوب ثم إظهار استحالته، فيثبت المطلوب بالضرورة المنطقية.',
     refs: 'الافتراض · التناقض · الاستحالة',
@@ -137,17 +311,20 @@ const GROUPS = [
 type GroupKey = (typeof GROUPS)[number]['key'];
 
 export function KnowledgeBasePage() {
+  const [level, setLevel] = useState<GradeLevel>(() => storedLevel());
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<GroupKey>('all');
+  const curriculum = getCurriculum(level);
 
   const entries = useMemo(() => {
     const needle = query.trim();
     return ENTRIES.filter((entry) => {
+      if (entry.level !== level) return false;
       if (group !== 'all' && entry.category !== group) return false;
       if (!needle) return true;
       return [entry.title, entry.text, entry.refs, ...entry.tags].join(' ').includes(needle);
     });
-  }, [query, group]);
+  }, [query, group, level]);
 
   return (
     <div className="main-content max-w-6xl" dir="rtl">
@@ -158,9 +335,48 @@ export function KnowledgeBasePage() {
         </span>
         <h1 className="mt-4 text-3xl font-extrabold">قاعدة المعرفة</h1>
         <p className="mt-2 max-w-2xl text-text-muted">
-          مفاهيم وفلاسفة وحجج تحتاجها في تحليل المقال الفلسفي، مع مرجعيات مختصرة تساعدك على الاستشهاد بدقة.
+          مفاهيم وفلاسفة وحجج خاصة بمستواك، مع دروس مجزوءاتك ومرجعيات مختصرة تساعدك على الاستشهاد بدقة.
         </p>
       </header>
+
+      <div className="mb-6 space-y-4">
+        <LevelTabs value={level} onChange={setLevel} />
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <BookOpen className="h-5 w-5 text-primary" />
+                دروس {curriculum.label}
+              </CardTitle>
+              <Link
+                to={`/curriculum?level=${level}`}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+              >
+                فتح المجزوءات كاملة
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {curriculum.modules.map((module) => (
+              <div key={module.id}>
+                <p className="text-sm font-semibold">{module.title}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {module.lessons.map((lesson) => (
+                    <Link
+                      key={lesson.id}
+                      to={`/curriculum?level=${level}&lesson=${lesson.id}`}
+                      className="badge badge-neutral text-[11px] transition-colors hover:border-primary hover:text-primary"
+                    >
+                      {lesson.title}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="flex-1">
@@ -191,8 +407,10 @@ export function KnowledgeBasePage() {
         <Card>
           <CardContent className="py-16 text-center">
             <Search className="mx-auto mb-3 h-10 w-10 text-text-muted" />
-            <h3 className="text-lg font-semibold">لا توجد نتائج</h3>
-            <p className="mt-1 text-sm text-text-muted">جرّب كلمة أخرى مثل «الحرية» أو «كانط» أو «الحجة».</p>
+            <h3 className="text-lg font-semibold">لا توجد نتائج في {curriculum.label}</h3>
+            <p className="mt-1 text-sm text-text-muted">
+              جرّب كلمة أخرى مثل «الحرية» أو «كانط»، أو بدّل المستوى لرؤية مفاهيم مستوى آخر.
+            </p>
           </CardContent>
         </Card>
       ) : (
@@ -222,7 +440,7 @@ export function KnowledgeBasePage() {
       )}
 
       <p className="mt-6 text-center text-xs text-text-muted">
-        {entries.length} مدخلة معروضة · راجع المرجع الأصلي قبل الاقتباس الحرفي.
+        {entries.length} مدخلة في {curriculum.label} · راجع المرجع الأصلي قبل الاقتباس الحرفي.
       </p>
     </div>
   );

@@ -19,6 +19,7 @@ import {
   ChevronDown,
   GraduationCap,
   Sparkles,
+  BookMarked,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { levelShort, storedLevel, storedStream, streamLabel } from '../constants/curriculum';
@@ -40,6 +41,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     title: 'التعلّم',
     items: [
       { path: '/methodology', label: 'المنهجية', icon: BookOpen },
+      { path: '/curriculum', label: 'الدروس والمجزوءات', icon: BookMarked },
       { path: '/knowledge-base', label: 'قاعدة المعرفة', icon: Brain },
     ],
   },

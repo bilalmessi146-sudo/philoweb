@@ -83,16 +83,73 @@ corrections.post('/:assignmentId/learning', authMiddleware, async (c) => {
       return c.json({ error: 'Assignment not found' }, 404);
     }
 
-    const existingCorrection = await db.get<{ general_assessment: string | null }>(
-      'SELECT general_assessment FROM corrections WHERE assignment_id = ?',
+    const existingCorrection = await db.get<{
+      overall_grade: number | null;
+      general_assessment: string | null;
+      strengths: string | null;
+      weaknesses: string | null;
+      missing_elements: string | null;
+      improvement_plan: string | null;
+      sentence_corrections: string | null;
+      score_evidence: string | null;
+    }>(
+      `SELECT overall_grade, general_assessment, strengths, weaknesses, missing_elements,
+        improvement_plan, sentence_corrections, score_evidence
+      FROM corrections WHERE assignment_id = ?`,
       assignmentId,
     );
+
+    const parseJson = <T,>(value: string | null | undefined, fallback: T): T => {
+      if (!value) return fallback;
+      try {
+        return JSON.parse(value) as T;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const priorRows = await db.all<{
+      question: string | null;
+      question_ar: string | null;
+      answer: string | null;
+      answer_ar: string | null;
+    }>(
+      `SELECT question, question_ar, answer, answer_ar
+      FROM learning_conversations
+      WHERE user_id = ? AND assignment_id = ?
+      ORDER BY created_at DESC
+      LIMIT 6`,
+      user.id,
+      assignmentId,
+    );
+    const history = priorRows
+      .reverse()
+      .map((row) => ({
+        question: row.question_ar || row.question || '',
+        answer: row.answer_ar || row.answer || '',
+      }))
+      .filter((item) => item.question && item.answer);
+
     const answerText = assignment.student_answer_text || assignment.ocr_extracted_text || '';
     const answer = await generateArabicTutorAnswer(c.env, {
       question: data.questionAr || data.question,
       assignmentQuestion: assignment.assignment_question,
       studentAnswer: answerText,
-      correctionSummary: existingCorrection?.general_assessment || 'لم يصدر التصحيح بعد.',
+      correction: {
+        overallGrade: existingCorrection?.overall_grade ?? null,
+        generalAssessment: existingCorrection?.general_assessment ?? null,
+        strengths: parseJson<string[]>(existingCorrection?.strengths, []),
+        weaknesses: parseJson<string[]>(existingCorrection?.weaknesses, []),
+        missingElements: parseJson<string[]>(existingCorrection?.missing_elements, []),
+        improvementPlan: parseJson<string[]>(existingCorrection?.improvement_plan, []),
+        sentenceCorrections: parseJson<
+          Array<{ original?: string; corrected?: string; explanation?: string; errorType?: string }>
+        >(existingCorrection?.sentence_corrections, []),
+        scoreEvidence: parseJson<
+          Array<{ criterion?: string; score?: number; maxScore?: number; reasoning?: string }>
+        >(existingCorrection?.score_evidence, []),
+      },
+      history,
       academicLevel: assignment.grade_level || '2BAC',
     });
 
@@ -116,6 +173,7 @@ corrections.post('/:assignmentId/learning', authMiddleware, async (c) => {
         answer,
         questionAr: data.questionAr || data.question,
         answerAr: answer,
+        createdAt: new Date().toISOString(),
       },
     });
   } catch (error) {
@@ -130,13 +188,24 @@ corrections.post('/:assignmentId/learning', authMiddleware, async (c) => {
 corrections.get('/:assignmentId/learning', authMiddleware, async (c) => {
   const db = await ensureDbReady(c.env);
   const user = c.get('user');
-  const conversations = await db.all(
+  const rows = await db.all<Record<string, unknown>>(
     `SELECT * FROM learning_conversations
     WHERE user_id = ? AND assignment_id = ?
-    ORDER BY created_at DESC`,
+    ORDER BY created_at ASC`,
     user.id,
     c.req.param('assignmentId'),
   );
+
+  const conversations = rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    assignmentId: row.assignment_id,
+    question: row.question,
+    answer: row.answer,
+    questionAr: row.question_ar ?? row.question,
+    answerAr: row.answer_ar ?? row.answer,
+    createdAt: row.created_at,
+  }));
 
   return c.json({ conversations });
 });
