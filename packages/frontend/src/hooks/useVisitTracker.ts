@@ -53,16 +53,23 @@ export function trackVisit(pathname: string, force = false): void {
   fetch('/api/site/visit', {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': payload.visitorId },
     body: JSON.stringify(payload),
     keepalive: true,
   })
-    .then((response) => {
+    .then(async (response) => {
       if (response.ok) {
         try {
           localStorage.setItem(TOUCH_KEY, String(Date.now()));
         } catch {
           // ignore storage quota/private mode
+        }
+      } else if (response.status === 403) {
+        const data = (await response.json().catch(() => null)) as { banned?: boolean; error?: string } | null;
+        if (data?.banned) {
+          window.dispatchEvent(
+            new CustomEvent('site:banned', { detail: data.error || 'تم حظر دخولك إلى هذا الموقع نهائياً من طرف الإدارة.' }),
+          );
         }
       }
     })

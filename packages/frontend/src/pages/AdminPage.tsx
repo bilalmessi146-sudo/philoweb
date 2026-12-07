@@ -457,7 +457,13 @@ function Visitors() {
 
   const toggleBlock = async (row: VisitorRow) => {
     const next = !row.blocked;
-    if (next && !window.confirm(`إيقاف «${row.name}» عن التصحيح؟`)) return;
+    if (
+      next &&
+      !window.confirm(
+        `حظر «${row.name}» كلياً من الموقع؟\n\nلن يستطيع الدخول إلى الموقع إطلاقاً (لا تصحيح، لا رسائل، لا أي صفحة). يمكنك إلغاء الحظر لاحقاً من نفس الزر.`,
+      )
+    )
+      return;
     try {
       await api(`/visitors/${encodeURIComponent(row.visitorId)}/block`, {
         method: 'POST',
@@ -469,12 +475,25 @@ function Visitors() {
     }
   };
 
+  const deleteVisitor = async (row: VisitorRow) => {
+    if (!window.confirm(`حذف سجل «${row.name}» وزياراته من اللوحة نهائياً؟`)) return;
+    try {
+      await api(`/visitors/${encodeURIComponent(row.visitorId)}`, { method: 'DELETE' });
+      setRows((current) => current.filter((item) => item.visitorId !== row.visitorId));
+      setTotal((current) => Math.max(0, current - 1));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر حذف السجل.');
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-extrabold text-text-primary">الزوار والطلبة</h2>
-          <p className="text-xs text-text-muted">{num(total)} زائر مسجّل في التتبّع</p>
+          <p className="text-xs text-text-muted">
+            {num(total)} زائر مسجّل في التتبّع · زر «حظر كامل» يمنع الدخول إلى الموقع نهائياً، وليس التصحيح فقط
+          </p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -514,18 +533,28 @@ function Visitors() {
                 <td className="px-4 py-2.5 text-text-secondary">{row.average != null ? `${row.average}/20` : '—'}</td>
                 <td className="px-4 py-2.5 text-[11px] text-text-muted">{formatDate(row.lastSeen)}</td>
                 <td className="px-4 py-2.5">
-                  <button
-                    onClick={() => void toggleBlock(row)}
-                    className={clsx(
-                      'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold',
-                      row.blocked
-                        ? 'border-error/30 bg-error/10 text-error'
-                        : 'border-border text-text-secondary hover:bg-tertiary',
-                    )}
-                  >
-                    <Ban className="w-3 h-3" />
-                    {row.blocked ? 'موقوف' : 'إيقاف'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => void toggleBlock(row)}
+                      className={clsx(
+                        'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold',
+                        row.blocked
+                          ? 'border-error/30 bg-error/10 text-error'
+                          : 'border-border text-text-secondary hover:bg-tertiary',
+                      )}
+                    >
+                      <Ban className="w-3 h-3" />
+                      {row.blocked ? 'محظور كلياً' : 'حظر كامل'}
+                    </button>
+                    <button
+                      onClick={() => void deleteVisitor(row)}
+                      className="rounded-lg border border-border p-1.5 text-text-muted hover:bg-error/10 hover:text-error"
+                      aria-label={`حذف سجل ${row.name}`}
+                      title="حذف السجل"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -965,8 +994,9 @@ interface AuditRow {
 const ACTION_LABEL: Record<string, string> = {
   login: 'دخول إلى اللوحة',
   logout: 'خروج',
-  'visitor.block': 'إيقاف زائر',
-  'visitor.unblock': 'إعادة تفعيل زائر',
+  'visitor.block': 'حظر زائر كلياً من الموقع',
+  'visitor.unblock': 'إلغاء حظر زائر',
+  'visitor.delete': 'حذف سجل زائر من اللوحة',
   'message.delete': 'حذف رسالة',
   'config.update': 'تعديل إعدادات الموقع',
   'content.create': 'إضافة بطاقة معرفة',

@@ -22,10 +22,13 @@ import {
   BookMarked,
   Megaphone,
   Wrench,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { levelShort, storedLevel, storedStream, streamLabel } from '../constants/curriculum';
 import { useSiteStatus } from '../hooks/useSiteStatus';
+import { getVisitorId } from '../hooks/useVisitTracker';
 import { LogoMark, LogoWordmark } from './brand/Logo';
 
 type NavItem = { path: string; label: string; icon: React.ElementType };
@@ -65,6 +68,10 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
   const [announcementHidden, setAnnouncementHidden] = React.useState(
     () => sessionStorage.getItem('philo-announcement-hidden') === '1',
   );
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+  const [feedbackBody, setFeedbackBody] = React.useState('');
+  const [feedbackState, setFeedbackState] = React.useState<'idle' | 'sending' | 'sent'>('idle');
+  const [feedbackError, setFeedbackError] = React.useState('');
   const siteStatus = useSiteStatus();
   const storedName = localStorage.getItem('philo-guest-name')?.trim();
   const guestName = storedName || 'بلال';
@@ -87,6 +94,34 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
     success('تم الخروج', 'أهلاً بك في Bilal Philo');
     setUserMenuOpen(false);
     window.location.assign('/login');
+  };
+
+  const sendFeedback = async () => {
+    const body = feedbackBody.trim();
+    if (body.length < 3) {
+      setFeedbackError('اكتب رسالتك من 3 أحرف على الأقل.');
+      return;
+    }
+    setFeedbackError('');
+    setFeedbackState('sending');
+    try {
+      const visitorId = getVisitorId();
+      const response = await fetch('/api/site/messages', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': visitorId },
+        body: JSON.stringify({ visitorId, name: guestName, level: currentLevel, body }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || 'تعذّر إرسال الرسالة.');
+      }
+      setFeedbackBody('');
+      setFeedbackState('sent');
+    } catch (error) {
+      setFeedbackState('idle');
+      setFeedbackError(error instanceof Error ? error.message : 'تعذّر إرسال الرسالة.');
+    }
   };
 
   React.useEffect(() => {
@@ -327,6 +362,88 @@ export function Layout({ showHeader = true }: { showHeader?: boolean }) {
           </p>
         </footer>
       </div>
+
+      {/* Floating owner-feedback button (visible on every student page) */}
+      <button
+        type="button"
+        onClick={() => {
+          setFeedbackOpen(true);
+          setFeedbackError('');
+          if (feedbackState === 'sent') setFeedbackState('idle');
+        }}
+        className="no-print fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-lg transition-transform hover:scale-105"
+      >
+        <MessageSquare className="h-4 w-4" />
+        بلّغ المالك / اقترح
+      </button>
+
+      {feedbackOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="إبلاغ مالك الموقع">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold text-text-primary">بلّغ مالك الموقع</h2>
+                <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                  عندك مشكلة تقنية، أو اقتراح إضافة، أو خطأ لاحظته؟ اكتبه هنا وسيصل مباشرة إلى مالك الموقع.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(false)}
+                className="rounded-lg p-1.5 text-text-muted hover:bg-tertiary"
+                aria-label="إغلاق"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {['واجهت مشكلة تقنية', 'أقترح إضافة', 'خطأ في التصحيح', 'سؤال عن الدروس'].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    setFeedbackBody(`${chip}: `);
+                    setFeedbackState('idle');
+                    setFeedbackError('');
+                  }}
+                  className="rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-text-secondary hover:border-primary hover:text-primary"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              value={feedbackBody}
+              onChange={(event) => {
+                setFeedbackBody(event.target.value);
+                setFeedbackState('idle');
+                setFeedbackError('');
+              }}
+              rows={4}
+              maxLength={1000}
+              autoFocus
+              placeholder="اكتب رسالتك هنا…"
+              className="mt-3 w-full resize-none rounded-xl border border-border bg-bg-primary px-3 py-2 text-sm text-text-primary outline-none focus:border-primary"
+            />
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void sendFeedback()}
+                disabled={feedbackState === 'sending' || feedbackBody.trim().length < 3}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              >
+                <Send className="h-4 w-4" />
+                {feedbackState === 'sending' ? 'جارٍ الإرسال…' : 'إرسال للمالك'}
+              </button>
+              {feedbackState === 'sent' && <span className="text-xs font-bold text-primary">وصلت رسالتك ✓ شكراً لك.</span>}
+              {feedbackError && <span className="text-xs font-semibold text-error">{feedbackError}</span>}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

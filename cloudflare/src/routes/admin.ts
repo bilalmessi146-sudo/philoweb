@@ -282,6 +282,10 @@ admin.post('/visitors/:visitorId/block', ownerOnly, async (c) => {
 
   const visitorId = c.req.param('visitorId').slice(0, 64);
   const db = await ensureDbReady(c.env);
+  const profile = await db.get<{ user_id: string | null }>(
+    'SELECT user_id FROM visitor_profiles WHERE visitor_id = ?',
+    visitorId,
+  );
   const result = await db.run(
     'UPDATE visitor_profiles SET blocked = ? WHERE visitor_id = ?',
     parsed.data.blocked ? 1 : 0,
@@ -289,7 +293,28 @@ admin.post('/visitors/:visitorId/block', ownerOnly, async (c) => {
   );
   if (result.changes === 0) return c.json({ error: 'Visitor not found' }, 404);
 
-  await dbAudit(db, parsed.data.blocked ? 'visitor.block' : 'visitor.unblock', visitorId);
+  // Full ban also disables the linked account (guest or registered), so the
+  // person cannot log in again until the owner lifts the ban.
+  if (profile?.user_id) {
+    await db.run('UPDATE users SET is_active = ? WHERE id = ?', parsed.data.blocked ? 0 : 1, profile.user_id);
+  }
+
+  await dbAudit(
+    db,
+    parsed.data.blocked ? 'visitor.block' : 'visitor.unblock',
+    `${visitorId} user=${profile?.user_id || '-'}`,
+  );
+  return c.json({ ok: true });
+});
+
+admin.delete('/visitors/:visitorId', ownerOnly, async (c) => {
+  if (!isSameOrigin(c)) return c.json({ error: 'Bad origin' }, 403);
+  const visitorId = c.req.param('visitorId').slice(0, 64);
+  const db = await ensureDbReady(c.env);
+  await db.run('DELETE FROM site_visits WHERE visitor_id = ?', visitorId);
+  const result = await db.run('DELETE FROM visitor_profiles WHERE visitor_id = ?', visitorId);
+  if (result.changes === 0) return c.json({ error: 'Visitor not found' }, 404);
+  await dbAudit(db, 'visitor.delete', visitorId);
   return c.json({ ok: true });
 });
 

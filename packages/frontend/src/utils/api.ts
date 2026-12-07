@@ -19,6 +19,7 @@ import type {
   SkillRadarData,
   ErrorCategoryInfo,
 } from '../types';
+import { getVisitorId } from '../hooks/useVisitTracker';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -37,7 +38,17 @@ class ApiClient {
     // Request interceptor to add auth token
     this.client.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        // Token is sent via cookie, but we can also add it as header for APIs that need it
+        // Identify this browser on every API call so a full ban applies everywhere.
+        try {
+          const visitorId = getVisitorId();
+          if (config.headers && typeof config.headers.set === 'function') {
+            config.headers.set('X-Visitor-Id', visitorId);
+          } else {
+            config.headers = { ...(config.headers || {}), 'X-Visitor-Id': visitorId } as unknown as typeof config.headers;
+          }
+        } catch {
+          // tracking header is best-effort
+        }
         return config;
       },
       (error) => Promise.reject(error)
@@ -47,6 +58,14 @@ class ApiClient {
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError) => {
+        const data = error.response?.data as { banned?: boolean; error?: string } | undefined;
+        if (error.response?.status === 403 && data?.banned) {
+          window.dispatchEvent(
+            new CustomEvent('site:banned', {
+              detail: data.error || 'تم حظر دخولك إلى هذا الموقع نهائياً من طرف الإدارة.',
+            }),
+          );
+        }
         if (error.response?.status === 401) {
           // Token expired or invalid
           // The auth context will handle redirect

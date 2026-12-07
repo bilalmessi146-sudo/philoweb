@@ -77,7 +77,7 @@ export async function submissionGuard(
     userId,
   );
   if (blocked && Number(blocked.blocked) === 1) {
-    return { status: 403, message: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة الموقع.' };
+    return { status: 403, message: 'تم حظر دخولك إلى هذا الموقع نهائياً من طرف الإدارة.' };
   }
   return null;
 }

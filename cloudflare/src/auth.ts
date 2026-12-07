@@ -176,6 +176,34 @@ export function setTokenCookie(c: Context, token: string): void {
 
 export type AuthEnv = { Bindings: Env; Variables: AppVariables };
 
+export const BAN_MESSAGE = 'تم حظر دخولك إلى هذا الموقع نهائياً من طرف الإدارة.';
+
+function visitorIdFromRequest(c: Context): string | undefined {
+  const raw = c.req.header('X-Visitor-Id') || '';
+  return /^[A-Za-z0-9-]{8,64}$/.test(raw) ? raw : undefined;
+}
+
+type DbReady = Awaited<ReturnType<typeof ensureDbReady>>;
+
+/** Full ban: blocked visitor profile (by browser id or by linked account id). */
+async function isBanned(db: DbReady, userId: string | undefined, visitorId: string | undefined): Promise<boolean> {
+  if (visitorId) {
+    const byVisitor = await db.get<{ blocked: number | bigint }>(
+      'SELECT blocked FROM visitor_profiles WHERE visitor_id = ? AND blocked = 1',
+      visitorId,
+    );
+    if (byVisitor) return true;
+  }
+  if (userId) {
+    const byUser = await db.get<{ blocked: number | bigint }>(
+      'SELECT blocked FROM visitor_profiles WHERE user_id = ? AND blocked = 1 ORDER BY last_seen DESC LIMIT 1',
+      userId,
+    );
+    if (byUser) return true;
+  }
+  return false;
+}
+
 export const authMiddleware: MiddlewareHandler<AuthEnv> = async (c, next) => {
   const env = c.env;
   const cookieToken = getCookie(c, 'token');
@@ -183,8 +211,13 @@ export const authMiddleware: MiddlewareHandler<AuthEnv> = async (c, next) => {
   const token = cookieToken || (header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined);
 
   const db = await ensureDbReady(env);
+  const visitorId = visitorIdFromRequest(c);
 
   if (!token) {
+    // A fully banned visitor cannot even receive a fresh guest account.
+    if (await isBanned(db, undefined, visitorId)) {
+      return c.json({ error: BAN_MESSAGE, banned: true }, 403);
+    }
     // Guest mode (same as the Express backend): auto-create a guest account
     // so visitors can try the platform without registering first.
     const guestId = `guest-${crypto.randomUUID()}`;
@@ -221,12 +254,19 @@ export const authMiddleware: MiddlewareHandler<AuthEnv> = async (c, next) => {
     full_name: string;
     academic_stream: string | null;
     grade_level: string | null;
+    is_active: number | string | null;
   }>(
-    'SELECT id, email, full_name, academic_stream, grade_level FROM users WHERE id = ? AND is_active = 1',
+    'SELECT id, email, full_name, academic_stream, grade_level, is_active FROM users WHERE id = ?',
     decoded.userId,
   );
   if (!user) {
     return c.json({ error: 'User not found' }, 401);
+  }
+  if (user.is_active != null && Number(user.is_active) === 0) {
+    return c.json({ error: BAN_MESSAGE, banned: true }, 403);
+  }
+  if (await isBanned(db, user.id, visitorId)) {
+    return c.json({ error: BAN_MESSAGE, banned: true }, 403);
   }
 
   c.set('user', {

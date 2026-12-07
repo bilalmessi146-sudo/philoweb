@@ -126,6 +126,13 @@ auth.post('/login', async (c) => {
 
     const user = await getUserByEmail(db, data.email);
     if (!user) {
+      const inactive = await db.get<{ is_active: number | bigint | null }>(
+        'SELECT is_active FROM users WHERE email = ?',
+        data.email,
+      );
+      if (inactive && Number(inactive.is_active ?? 1) === 0) {
+        return c.json({ error: 'تم حظر دخولك إلى هذا الموقع نهائياً من طرف الإدارة.', banned: true }, 403);
+      }
       return c.json({ error: 'Invalid email or password' }, 401);
     }
 
