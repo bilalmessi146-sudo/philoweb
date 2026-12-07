@@ -56,13 +56,12 @@ async function readUploadedFile(c: Context<AuthEnv>): Promise<UploadedFile | { e
   };
 }
 
-function scheduleBackground(c: Context<AuthEnv>, promise: Promise<unknown>): void {
-  try {
-    c.executionCtx.waitUntil(promise);
-  } catch {
-    // Local dev without an execution context: let it run in the background.
-    void promise.catch(() => {});
-  }
+async function getAssignmentStatus(db: Db, assignmentId: string): Promise<string> {
+  const row = await db.get<{ status: string }>(
+    'SELECT status FROM assignments WHERE id = ?',
+    assignmentId,
+  );
+  return row?.status ?? 'pending';
 }
 
 function parseJsonField(value: unknown): unknown {
@@ -200,15 +199,19 @@ assignments.post('/', authMiddleware, async (c) => {
       );
     }
 
-    // OCR + grading continue after the response (same async behaviour as
-    // the Express version, which fired processCorrection without awaiting).
-    scheduleBackground(c, processCorrection(c.env, assignmentId));
+    // OCR + grading run inside this request. (The Express version fired them
+    // in the background, but on Cloudflare Workers post-response background
+    // work via waitUntil is capped at ~30s — grading takes longer, so it must
+    // be awaited while the client stays connected; HTTP requests themselves
+    // have no wall-clock limit. A cron sweep backstops abandoned requests.)
+    await processCorrection(c.env, assignmentId);
+    const finalStatus = await getAssignmentStatus(db, assignmentId);
 
     return c.json(
       {
         assignment: {
           id: assignmentId,
-          status: 'pending',
+          status: finalStatus,
           message: 'Assignment submitted successfully. Correction is being processed.',
         },
       },
@@ -246,12 +249,15 @@ assignments.post('/:id/retry', authMiddleware, async (c) => {
 
   await db.run('DELETE FROM corrections WHERE assignment_id = ?', id);
   await db.run("UPDATE assignments SET status = ?, processing_error = NULL WHERE id = ?", 'pending', id);
-  scheduleBackground(c, processCorrection(c.env, id));
+  // See create handler: processing is awaited inside the request because
+  // Workers post-response background work (waitUntil) is capped at ~30s.
+  await processCorrection(c.env, id);
+  const finalStatus = await getAssignmentStatus(db, id);
 
   return c.json({
     assignment: {
       id,
-      status: 'pending',
+      status: finalStatus,
       message: 'تمت إعادة إرسال المقال للتصحيح.',
     },
   });
@@ -437,7 +443,7 @@ async function processCorrection(env: Env, assignmentId: string): Promise<void> 
   const db = await ensureDbReady(env);
   const startedAt = Date.now();
   await db.run(
-    'UPDATE assignments SET status = ?, processing_error = NULL WHERE id = ?',
+    'UPDATE assignments SET status = ?, processing_error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
     'processing',
     assignmentId,
   );
@@ -530,19 +536,67 @@ async function processCorrection(env: Env, assignmentId: string): Promise<void> 
     );
 
     await db.run(
-      'UPDATE assignments SET status = ?, processing_error = NULL, completed_at = CURRENT_TIMESTAMP WHERE id = ?',
+      'UPDATE assignments SET status = ?, processing_error = NULL, updated_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP WHERE id = ?',
       'completed',
       assignmentId,
     );
   } catch (error) {
     console.error('Correction error:', error);
+    // A concurrent runner (cron sweep) may have finished first: never
+    // overwrite a completed correction with a failure.
+    const existing = await db.get<{ id: string }>(
+      'SELECT id FROM corrections WHERE assignment_id = ?',
+      assignmentId,
+    );
+    if (existing) {
+      await db.run(
+        'UPDATE assignments SET status = ?, processing_error = NULL, updated_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP WHERE id = ?',
+        'completed',
+        assignmentId,
+      );
+      return;
+    }
     const message = error instanceof Error ? error.message : 'حدث خطأ غير معروف أثناء التصحيح.';
     await db.run(
-      'UPDATE assignments SET status = ?, processing_error = ? WHERE id = ?',
+      'UPDATE assignments SET status = ?, processing_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       'failed',
       message,
       assignmentId,
     );
+  }
+}
+
+/**
+ * Cron backstop (see worker.ts `scheduled`): completes the oldest assignment
+ * left 'pending', or stuck in 'processing' for over 10 minutes (e.g. the
+ * browser was closed mid-correction). One assignment per run keeps us well
+ * inside the free plan's 50-subrequests-per-invocation limit. Claiming is
+ * atomic so overlapping sweeps cannot process the same assignment twice.
+ */
+export async function processStuckAssignments(env: Env): Promise<void> {
+  const db = await ensureDbReady(env);
+  const candidates = await db.all<{ id: string; status: string; updated_at: string | null }>(
+    `SELECT id, status, updated_at FROM assignments
+     WHERE status = 'pending'
+        OR (status = 'processing' AND (updated_at IS NULL OR updated_at < datetime('now', '-10 minutes')))
+     ORDER BY created_at ASC
+     LIMIT 1`,
+  );
+
+  for (const candidate of candidates) {
+    const claim =
+      candidate.status === 'pending'
+        ? await db.run(
+            "UPDATE assignments SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
+            candidate.id,
+          )
+        : await db.run(
+            "UPDATE assignments SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'processing' AND updated_at IS ?",
+            candidate.id,
+            candidate.updated_at,
+          );
+    if (claim.changes === 0) continue;
+    await processCorrection(env, candidate.id);
   }
 }
 

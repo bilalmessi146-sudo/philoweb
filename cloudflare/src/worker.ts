@@ -1,5 +1,6 @@
 import app from './index.js';
 import type { Env } from './env.js';
+import { processStuckAssignments } from './routes/assignments.js';
 
 /**
  * Worker entry point (deployed by Cloudflare Workers Builds via
@@ -22,5 +23,12 @@ export default {
     }
 
     return app.fetch(request, env, ctx as Parameters<typeof app.fetch>[2]);
+  },
+
+  // Every minute: finish any assignment left pending/stuck (e.g. the browser
+  // was closed mid-correction). HTTP processing is synchronous now, so this
+  // is only a backstop. Cron invocations get a 15-minute wall-clock budget.
+  async scheduled(_controller: unknown, env: Env) {
+    await processStuckAssignments(env);
   },
 };

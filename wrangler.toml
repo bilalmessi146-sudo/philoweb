@@ -15,6 +15,11 @@ name = "philoweb"
 main = "cloudflare/src/worker.ts"
 compatibility_date = "2025-09-01"
 
+[triggers]
+# Backstop sweep: completes any assignment left pending/stuck
+# (e.g. browser closed mid-correction). See routes/assignments.ts.
+crons = ["* * * * *"]
+
 [assets]
 directory = "packages/frontend/dist"
 binding = "ASSETS"
