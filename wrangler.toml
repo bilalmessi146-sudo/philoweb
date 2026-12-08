@@ -15,6 +15,11 @@ name = "philoweb"
 main = "cloudflare/src/worker.ts"
 compatibility_date = "2025-09-01"
 
+# Kill switch for the public link: while false, the Worker is NOT published on
+# philoweb.bilalmessi146.workers.dev, so the URL stops serving the site at all.
+# Set back to true (and SITE_CLOSED to false) and push to bring it back.
+workers_dev = false
+
 [triggers]
 # Backstop sweep: completes any assignment left pending/stuck
 # (e.g. browser closed mid-correction). See routes/assignments.ts.
