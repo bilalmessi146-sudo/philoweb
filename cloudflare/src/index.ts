@@ -7,6 +7,7 @@ import knowledgeRoutes from './routes/knowledge.js';
 import settingsRoutes from './routes/settings.js';
 import siteRoutes from './routes/site.js';
 import adminRoutes from './routes/admin.js';
+import { SITE_CLOSED } from './site-closed.js';
 
 /**
  * Bilal Philo — Cloudflare Worker API app (Hono).
@@ -44,6 +45,24 @@ app.use('/api/auth/*', async (c, next) => {
 // Note: every route handler calls ensureDbReady() itself, so the Turso
 // schema + seed are created lazily on first use. /api/health intentionally
 // does not touch the database.
+
+// ---------------------------------------------------------------------------
+// Master kill switch — when the owner closes the site, only the health probe,
+// the public status endpoint and the owner panel keep answering. Everything
+// else returns 503 so no visitor can use the platform. Data is untouched.
+// ---------------------------------------------------------------------------
+const CLOSED_MESSAGE = 'الموقع متوقف مؤقتاً. نعتذر عن الإزعاج، وسنعود قريباً.';
+
+app.use('/api/*', async (c, next) => {
+  if (!SITE_CLOSED) return next();
+
+  const path = c.req.path;
+  const isOwnerPanel = path === '/api/admin' || path.startsWith('/api/admin/');
+  const isAlwaysOpen = path === '/api/health' || path === '/api/site/status';
+  if (isOwnerPanel || isAlwaysOpen) return next();
+
+  return c.json({ error: CLOSED_MESSAGE, closed: true }, 503);
+});
 
 // Health check
 app.get('/api/health', (c) => {

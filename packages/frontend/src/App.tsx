@@ -6,8 +6,9 @@ import { Layout } from './components/Layout';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 import { LogoMark, LogoWordmark } from './components/brand/Logo';
-import { Ban } from 'lucide-react';
+import { Ban, Wrench } from 'lucide-react';
 import { useVisitTracker } from './hooks/useVisitTracker';
+import { SITE_CLOSED } from './site-closed';
 
 // Lazy load pages for code splitting
 const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -61,6 +62,34 @@ function BannedScreen({ message }: { message: string }) {
   );
 }
 
+function ClosedScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md text-center">
+        <div className="flex flex-col items-center gap-3">
+          <span className="brand-ring">
+            <LogoMark size={64} />
+          </span>
+          <LogoWordmark size="lg" />
+        </div>
+        <div className="mt-7 rounded-2xl border border-border bg-card p-6 shadow-lg">
+          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Wrench className="h-6 w-6" />
+          </span>
+          <h1 className="text-xl font-extrabold text-text-primary">الموقع متوقف مؤقتاً</h1>
+          <p className="mt-2 text-sm leading-relaxed text-text-muted">
+            نعتذر عن الإزعاج، الموقع مغلق حالياً لأعمال صيانة. سنعود في أقرب وقت إن شاء الله.
+          </p>
+        </div>
+        <p className="mt-6 text-[11px] font-medium text-text-muted">
+          Developed by Bilal —{' '}
+          <span className="font-bold tracking-[0.12em] text-text-secondary">BILAL BOUDABIA</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function AppRoutes() {
   const { theme } = useTheme();
   const location = useLocation();
@@ -99,6 +128,8 @@ function AppRoutes() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
+        ) : SITE_CLOSED ? (
+          <ClosedScreen />
         ) : bannedMessage ? (
           <BannedScreen message={bannedMessage} />
         ) : !guestName ? (
