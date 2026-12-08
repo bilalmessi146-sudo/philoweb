@@ -24,3 +24,7 @@ crons = ["* * * * *"]
 directory = "packages/frontend/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+# Force every request through the Worker first, so the SITE_CLOSED kill switch
+# can black-hole static assets too (without this, Cloudflare serves assets
+# directly and the site would still load while "closed").
+run_worker_first = true
