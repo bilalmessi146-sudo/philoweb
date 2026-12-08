@@ -47,19 +47,18 @@ app.use('/api/auth/*', async (c, next) => {
 // does not touch the database.
 
 // ---------------------------------------------------------------------------
-// Master kill switch — when the owner closes the site, only the health probe,
-// the public status endpoint and the owner panel keep answering. Everything
-// else returns 503 so no visitor can use the platform. Data is untouched.
+// Master kill switch — when the owner closes the site, the whole platform
+// stops answering, including the owner panel, so the site is truly offline.
+// Only the health probe stays up so deployments can be verified. Nothing is
+// deleted: data and code stay intact, and reopening is a one-flag change.
 // ---------------------------------------------------------------------------
 const CLOSED_MESSAGE = 'الموقع متوقف مؤقتاً. نعتذر عن الإزعاج، وسنعود قريباً.';
 
 app.use('/api/*', async (c, next) => {
   if (!SITE_CLOSED) return next();
 
-  const path = c.req.path;
-  const isOwnerPanel = path === '/api/admin' || path.startsWith('/api/admin/');
-  const isAlwaysOpen = path === '/api/health' || path === '/api/site/status';
-  if (isOwnerPanel || isAlwaysOpen) return next();
+  // Health probe only: used to verify the deploy, exposes no data.
+  if (c.req.path === '/api/health') return next();
 
   return c.json({ error: CLOSED_MESSAGE, closed: true }, 503);
 });

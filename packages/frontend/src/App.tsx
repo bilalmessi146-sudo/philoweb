@@ -123,13 +123,13 @@ function AppRoutes() {
           </div>
         }
       >
-        {isAdminRoute ? (
+        {SITE_CLOSED ? (
+          <ClosedScreen />
+        ) : isAdminRoute ? (
           <Routes>
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
-        ) : SITE_CLOSED ? (
-          <ClosedScreen />
         ) : bannedMessage ? (
           <BannedScreen message={bannedMessage} />
         ) : !guestName ? (
